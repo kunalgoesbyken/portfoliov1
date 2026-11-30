@@ -1,6 +1,6 @@
 import type { Activity } from "react-activity-calendar";
 import { GITHUB_USERNAME } from "@/lib/social-links";
-import { DOC_FILE_EXTENSIONS, MIN_REPO_STARS, REVALIDATE_SECONDS } from "@/lib/config";
+import { DOC_FILE_EXTENSIONS, GITHUB_MAX_ATTEMPTS, GITHUB_RETRY_DELAY_MS, MIN_REPO_STARS, GITHUB_PR_PAGE_SIZE, REVALIDATE_SECONDS } from "@/lib/config";
 
 export type PRState = "MERGED" | "OPEN" | "CLOSED";
 
@@ -69,7 +69,7 @@ const GRAPHQL_URL = "https://api.github.com/graphql";
 const PR_SEARCH = `author:${GITHUB_USERNAME} -user:${GITHUB_USERNAME} type:pr`;
 const CONTRIBUTION_LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"];
 
-const EMPTY_DATA: GithubData = { prs: [], repositories: [], inReview: 0, contributions: [] };
+export const EMPTY_GITHUB_DATA: GithubData = { prs: [], repositories: [], inReview: 0, contributions: [] };
 
 const SEARCH_PAGE_FRAGMENT = `
   fragment SearchPageFields on SearchResultItemConnection {
@@ -99,13 +99,13 @@ const CALENDAR_QUERY = `query ($login: String!) {
     }
   }`;
 
-const SEARCH_PAGE_QUERY = `query ($search: String!, $after: String) {
-    search(query: $search, type: ISSUE, first: 100, after: $after) { ...SearchPageFields }
+const SEARCH_PAGE_QUERY = `query ($search: String!, $first: Int!, $after: String) {
+    search(query: $search, type: ISSUE, first: $first, after: $after) { ...SearchPageFields }
   }
   ${SEARCH_PAGE_FRAGMENT}`;
 
-async function graphql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-    const response = await fetch(GRAPHQL_URL, {
+const send = (query: string, variables: Record<string, unknown>): Promise<Response | Error> =>
+    fetch(GRAPHQL_URL, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -113,7 +113,21 @@ async function graphql<T>(query: string, variables: Record<string, unknown>): Pr
         },
         body: JSON.stringify({ query, variables }),
         next: { revalidate: REVALIDATE_SECONDS },
-    });
+    }).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
+
+const isTransient = (response: Response | Error) => response instanceof Error || response.status >= 500;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function graphql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+    let response = await send(query, variables);
+    for (let attempt = 1; attempt < GITHUB_MAX_ATTEMPTS && isTransient(response); attempt++) {
+        await wait(GITHUB_RETRY_DELAY_MS * attempt);
+        response = await send(query, variables);
+    }
+    if (response instanceof Error) {
+        throw new Error("GitHub GraphQL request failed", { cause: response });
+    }
     if (!response.ok) {
         throw new Error(`GitHub GraphQL request failed with status ${response.status}`);
     }
@@ -128,7 +142,7 @@ async function collectPRs(): Promise<PR[]> {
     const prs: PR[] = [];
     let after: string | null = null;
     do {
-        const { search }: { search: SearchPage } = await graphql(SEARCH_PAGE_QUERY, { search: PR_SEARCH, after });
+        const { search }: { search: SearchPage } = await graphql(SEARCH_PAGE_QUERY, { search: PR_SEARCH, first: GITHUB_PR_PAGE_SIZE, after });
         prs.push(...search.nodes);
         after = search.pageInfo.hasNextPage ? search.pageInfo.endCursor : null;
     } while (after);
@@ -182,18 +196,13 @@ const toActivities = (weeks: { contributionDays: ContributionDay[] }[]): Activit
     );
 
 export async function getGithubData(): Promise<GithubData> {
-    try {
-        const [collected, contributions] = await Promise.all([collectPRs(), collectActivities()]);
-        const prs = collected.sort((a, b) => latestActivity(b) - latestActivity(a));
-        const notable = prs.filter(isNotable);
-        return {
-            prs: prs.map(toPullRequest),
-            repositories: toRepositories(notable),
-            inReview: notable.filter((pr) => pr.state === "OPEN").length,
-            contributions,
-        };
-    } catch (error) {
-        console.error("Failed to fetch GitHub data:", error);
-        return EMPTY_DATA;
-    }
+    const [collected, contributions] = await Promise.all([collectPRs(), collectActivities()]);
+    const prs = collected.sort((a, b) => latestActivity(b) - latestActivity(a));
+    const notable = prs.filter(isNotable);
+    return {
+        prs: prs.map(toPullRequest),
+        repositories: toRepositories(notable),
+        inReview: notable.filter((pr) => pr.state === "OPEN").length,
+        contributions,
+    };
 }

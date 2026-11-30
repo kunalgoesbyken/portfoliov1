@@ -7,7 +7,7 @@ import { techNames } from "@/lib/tech-icons";
 import { ALL_PROJECTS, projectLinkEntries, projectPath, type Project } from "@/lib/projects-data";
 import { EXPERIENCES, experiencePeriod, type Experience } from "@/lib/experience-data";
 import { getCaseStudy, type CaseStudy } from "@/lib/case-studies";
-import { getGithubData, type GithubData, type PRState, type RepositoryContribution } from "@/lib/github";
+import { EMPTY_GITHUB_DATA, getGithubData, type GithubData, type PRState, type RepositoryContribution } from "@/lib/github";
 import { getLocalBlogs, unwrittenRemotePosts, type Blog, type BlogMeta } from "@/util/mdx_clean";
 import { getMediumPosts } from "@/util/medium";
 
@@ -133,7 +133,7 @@ async function getPortfolioKnowledge(): Promise<string> {
     getCaseStudies(),
     settled(getLocalBlogs(), []),
     getMediumPosts(),
-    getGithubData(),
+    settled(getGithubData(), EMPTY_GITHUB_DATA),
   ]);
 
   return [
