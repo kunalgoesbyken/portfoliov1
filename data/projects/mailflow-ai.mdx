@@ -2,16 +2,19 @@
 role: "Solo, design to release"
 start: "2026-02"
 end: "2026-11"
-summary: A Gmail client in the browser with an AI assistant that opens emails, switches views and drafts replies when you ask in plain language, and never sends anything until you confirm.
+summary: A free Gmail client in the browser. Your mail goes straight from Gmail to the page, and the AI that reads it runs on your device in Chrome, so no server sees it. An assistant can search, open and change mail, but only after you approve each change.
 stats:
-  - { value: "0", label: "mail backends: Gmail is called from the browser" }
-  - { value: "11", label: "keyboard shortcuts for reading and triage" }
-  - { value: "6k", label: "lines of TypeScript and TSX" }
+  - { value: "0", label: "Google tokens or messages the server receives" }
+  - { value: "2,826", label: "end-to-end test runs across phone, tablet and desktop" }
+  - { value: "32k", label: "lines of TypeScript and TSX, tests not counted" }
 gallery:
-  - { src: /images/projects/mailflow-ai/01-inbox.webp, caption: "The inbox with unread mail and the assistant panel open" }
-  - { src: /images/projects/mailflow-ai/02-email-open.webp, caption: "An open email with reply, forward, archive and delete" }
-  - { src: /images/projects/mailflow-ai/03-assistant-reply-draft.webp, caption: "The assistant writes a reply into the composer for review" }
-  - { src: /images/projects/mailflow-ai/04-assistant-compose.webp, caption: "The assistant fills in recipient, subject and body for a new email" }
+  - { src: /images/projects/mailflow-ai/00-producthunt.webp, caption: "MailFlowAI, a free Gmail client that cleans up your inbox" }
+  - { src: /images/projects/mailflow-ai/01-inbox-sorted.webp, caption: "The inbox sorted into Needs reply, FYI, Newsletters, Receipts, Promo and Social" }
+  - { src: /images/projects/mailflow-ai/02-reply-draft.webp, caption: "A reply drafted in the composer, ready to check and send" }
+  - { src: /images/projects/mailflow-ai/03-cleanup.webp, caption: "Cleanup lists senders by volume with one-click unsubscribe" }
+  - { src: /images/projects/mailflow-ai/04-command-palette.webp, caption: "The command palette searches commands and loaded mail" }
+  - { src: /images/projects/mailflow-ai/05-assistant.webp, caption: "The assistant answers in a line and lists the emails as rows that open on click" }
+  - { src: /images/projects/mailflow-ai/06-phone.webp, caption: "The phone layout: sorted inbox, an open message and Cleanup" }
 stack:
   - "Next.js"
   - "React"
@@ -19,69 +22,103 @@ stack:
   - "Tailwind CSS"
   - "Radix UI"
   - "Zustand"
+  - "TanStack Virtual"
+  - "Chrome Prompt API"
   - "Vercel AI SDK"
   - "Groq"
   - "Zod"
   - "Gmail API"
-  - "Google OAuth"
+  - "Google Identity Services"
+  - "IndexedDB"
+  - "Service worker"
   - "DOMPurify"
+  - "Playwright"
+  - "Vitest"
   - "Vercel"
 ---
 
 <Section kicker="For everyone" title="What it does">
 
-Triaging a busy inbox and writing routine replies eats hours. Most AI mail tools either want your whole mailbox on their servers or act on your behalf without asking.
+Triaging a busy inbox eats hours. Most AI mail tools want your whole mailbox on their servers, and some act on your behalf without asking.
 
-MailFlowAI keeps you in control. Sign in with Google and you get a fast inbox with search, filters, stars, archiving and keyboard shortcuts. Next to it sits an assistant you can talk to: "open the email from Priya", "go to sent mail", "draft a reply to this". It works from the ten most recent emails it's shown, not the whole mailbox.
+MailFlowAI is a free Gmail client, MIT licensed, that looks like Gmail and runs in the browser. Your mail goes from Gmail to your page. The server never gets your mail or your Google token, and there is no database.
 
-The assistant opens the right email, or fills the composer with a draft that's marked as written by the assistant. You edit it, press Send and confirm. It can't send mail by itself.
+It sorts the inbox into seven categories, shown as Gmail labels so you can see them in Gmail too. A cleanup view groups mail by sender and lets you archive, trash or unsubscribe in bulk. You can write rules in your own words, like "archive anything from linkedin.com", and test them before turning them on. A Waiting view tracks sent mail nobody has answered, and a catch-up summary shows what arrived since you last looked. There is also snooze, a command palette, swipe to archive, and layouts for phones and tablets. You can install it as an app, and it reads your last 100 inbox messages offline.
 
-Your mail goes straight from Gmail to your browser. The server handles the sign-in token exchange and the chat, so all it sees is your chat message and a short summary of ten emails, never the mailbox. The inbox refreshes itself every 30 seconds.
+On a real account the AI runs on your device, on Chrome's built-in model. The assistant can search and open mail, switch views and open reply drafts. When it wants to change something, such as archive, label or snooze, it shows a preview card with Approve and Cancel. Approved changes can be undone, and the assistant can never send mail. This needs desktop Chrome 148 or newer and about 22 GB of free disk. Without that, everything else still works.
+
+You can try it with a sample mailbox and no sign-in. That demo uses Groq through the server, since it is made-up mail. The hosted copy isn't verified by Google, so it is capped at 100 users. You can run your own copy for free.
 
 </Section>
 
 <Section kicker="For engineers" title="How I built it">
 
-It's a Next.js 15 and React 19 app with no mail backend. `app/page.tsx` renders the whole client app from `src/App.tsx`. The server side is two route handlers: `/api/auth/token`, which exchanges and refreshes OAuth tokens, and `/api/chat`.
+It's a Next.js 15 and React 19 app. `app/app/page.tsx` renders the mail client as a client component. The server side is small: `/api/chat` and `/api/ai/*` for the demo mailbox and typed text, and `/api/setup`, which returns two booleans. There is no database. 193 Vitest unit tests cover the pure logic and the server guards, and 50 Playwright spec files drive the demo mailbox on phone, tablet and desktop profiles.
 
-### 1. Sign in with Google
+### 1. Sign in in the browser
 
 <Diagram name="mailflow-ai-signin" title="Sign-in" />
 
-1. **Redirect.** `initiateOAuth()` stores a random state in sessionStorage and redirects to Google with the `gmail.modify` scope.
-2. **Callback.** Google returns to `/auth/callback`, which checks the state and sends the code to `/api/auth/token`.
-3. **Exchange.** That route adds the server-only `GMAIL_CLIENT_SECRET`, exchanges the code with Google and returns the tokens. Refreshing an expired token uses the same route.
-4. **Store.** The access and refresh tokens live in sessionStorage through `token-storage.ts`, so a closed tab signs the user out.
+1. **Request.** `requestAccessToken()` loads Google Identity Services and calls `initTokenClient` with the `gmail.modify` scope. It rejects the result if the scope wasn't granted.
+2. **Popup.** Google shows the account chooser and consent, then hands an access token to the page. There is no code, no refresh token and no client secret.
+3. **Store.** The token goes to `sessionStorage` through `token-storage.ts`. Up to two more accounts are parked in a vault, so you can switch between three.
+4. **Renew.** `getValidAccessToken()` asks Google quietly, with `login_hint`, once the token is 55 minutes old or after a Gmail 401. If the browser blocks that popup, a Continue banner makes the same request on click.
+5. **Check setup.** If a setting is missing, the sign-in page calls `GET /api/setup` and names it. The route returns booleans, never values.
 
-### 2. Read and sync mail
+### 2. Read mail and sync settings through Gmail
 
 <Diagram name="mailflow-ai-mail" title="Mail" />
 
-1. **Fetch.** `GmailService`, built on ky, calls the Gmail REST API directly from the browser with the stored access token.
-2. **Store.** `useEmails` loads 30 messages at a time into the Zustand `useAppStore`, which also holds filters, the open thread and the composer. Only the user and sign-in flag are persisted, and filtering and sorting run in the browser.
-3. **Sync.** A 30 second timer refetches the current view.
+1. **Fetch.** `src/services/gmail/` is the only code that calls Gmail. It uses a ky client, checks responses with zod, and builds outgoing messages by hand with stripped headers and an encoded subject.
+2. **Show.** One Zustand store holds mail, filters, the open thread and the composer. The list is windowed with TanStack Virtual.
+3. **Save offline.** The last 100 inbox messages of each account go to IndexedDB. The service worker caches the app shell and static files, never mail.
+4. **Sync.** `useSettingsSync` waits 5 seconds after a settings change, then inserts a new copy as a hidden message under the `MailFlow/Sync` label and moves the old one to Trash. It writes at most once a minute, and only if something changed.
+5. **Restore.** On a new browser it restores from the newest Gmail copy. If both sides have changes, it merges them, and the Gmail copy wins for an item that exists in both.
 
-### 3. Ask the assistant
+### 3. Ask the assistant, on your device
 
 <Diagram name="mailflow-ai-assistant" title="Assistant" />
 
-1. **Send context.** Each chat request carries the user's text and a small context of the current view, selected email, active filters and ten loaded emails as 100-character snippets.
-2. **Stream.** `/api/chat` streams a response from Groq (`openai/gpt-oss-120b`) with four tools declared as Zod schemas: `openEmail`, `navigateView`, `composeEmail` and `replyToEmail`.
-3. **Apply.** The server only acknowledges tool calls. `useAIChat` applies them to the store when the stream finishes, so every AI action is a visible change in the interface.
-4. **Confirm.** A draft lands in the composer, and mail leaves only after the user presses Send and confirms.
+1. **Decide.** `runAgentTurn` asks the Chrome Prompt API for one tool call per step, as JSON checked against a schema, for at most 6 steps. The window is small, so each step tries three prompt sizes and uses the first that fits.
+2. **Read.** Six tools search, read, open and navigate in the browser through the mail provider. The agent can only act on email ids that a search or read in the same session returned.
+3. **Propose.** Ten change tools only create a proposal. A turn holds at most 4 proposals of up to 50 messages each.
+4. **Approve.** The app builds a preview card from the real messages. Nothing changes until you press Approve, and then it runs through the same undoable path as every other mail action.
+5. **Fall back.** Rule creation and AI search are typed text, so `callAi` uses the server when the device model isn't ready. Only the typed text is sent.
+
+### 4. What the server still does
+
+<Diagram name="mailflow-ai-server" title="Server" />
+
+1. **Wrap.** `aiRoute()` wraps every AI route. It applies a per-IP limit and checks that the Groq key is set.
+2. **Identify.** Demo requests may use every route. Anyone else may use only routes that list `typedFields`, which are rule creation and search. Other routes answer 403 `device_only`, and an extra body field answers 400 `mail_rejected`.
+3. **Budget.** All callers share 200 requests per 10 minutes and an output cap of 1,024 tokens. Each client IP gets 5 credits per UTC day by default, counted in server memory. A credit is reserved before Groq is called and refunded if the upstream call fails.
+4. **Answer.** The handler streams from Groq (`openai/gpt-oss-120b`), validates input and output with zod, and drops any output that names an id the client never sent. Credit headers go back to the page.
+
+### 5. Rules in plain words
+
+<Diagram name="mailflow-ai-rules" title="Rules" />
+
+1. **Write.** You type a rule of up to 500 characters.
+2. **Parse.** The on-device model, or the server with only your typed text, turns it into a rule. Zod checks the result.
+3. **Limit.** A rule has up to 8 conditions and 6 actions. Actions come from a fixed list: label, archive, mark read, star, snooze and save a draft. Send, forward and delete aren't on it.
+4. **Run.** Plain code matches rules against the inbox mail loaded in the tab, when the app opens, after each sync and every 3 minutes. A Web Lock keeps two tabs apart, and a run is capped at 40 actions and 3 drafts.
+5. **Undo.** The ledger stops a rule from handling the same email twice, and the run history keeps every action so it can be undone.
 
 <Highlights>
-<Highlight title="A runaway sync loop, found and fixed" result="640 inbox requests in 11 seconds down to 3">
-The effect that starts the 30-second sync depended on a fetch function that got rebuilt whenever the email list changed, so every successful fetch triggered another one. With real Gmail that burns quota and risks rate limits. Keeping the fetchers in a ref and depending only on sign-in state and the current view fixed it in 13 lines.
+<Highlight title="Sign-in moved into the browser" result="No client secret, no token route, no server hop">
+Sign-in first exchanged the OAuth code on a server route that held the client secret. Moving it to Google Identity Services removed that route and the callback page, and later commits moved the unsubscribe request into the browser too. The server never receives a Google token or Gmail content now. Google's docs say the yearly paid security assessment (CASA) is for apps whose servers store or transmit that data, so this design is meant to stay outside it. Verification is still needed to remove the unverified screen and the 100 user cap.
 </Highlight>
-<Highlight title="Tool calls are the only way the AI acts" result="One send path, one confirmation, for human and AI drafts">
-The model gets four narrowly typed tools and no way to send. Drafts go through the same composer and confirmation dialog as hand-written mail, and tool parts are typed end to end, so the dispatcher is a type-checked switch.
+<Highlight title="Server AI that can't receive mail" result="Signed-in callers can send typed text only">
+The server can't tell users apart, because it never gets a Google token. So `aiRoute()` works from a route list instead. Signed-in callers may only reach routes that name their `typedFields`, and any other field in the body is rejected. A global request budget, an output token cap and a daily credit per IP bound what the demo can spend.
 </Highlight>
-<Highlight title="Small, bounded context" result="The model sees snippets, never the mailbox">
-Instead of shipping the inbox, the client sends counts, filters and short snippets, and the system prompt tells the model to use only email ids that appear in that context.
+<Highlight title="Settings sync without a database" result="Clearing browser data no longer loses rules">
+Rules, snoozes, reminders, snippets, writing style and triage settings live in one hidden message in the user's own Gmail. The restore step accepts only copies the app inserted itself, which have its subject and no `Received` header, so a message mailed in by someone else can't pass as settings. Restored or running rules that target reserved labels are dropped.
 </Highlight>
-<Highlight title="Gmail fetching that shrugs off bad messages" result="One broken message never empties the inbox">
-Messages are fetched in parallel with `Promise.allSettled`, MIME parts are parsed into a typed model, and HTML bodies are sanitised with DOMPurify before rendering.
+<Highlight title="An offline reload that finds its files" result="The service worker gets the chunks the page already loaded">
+Files loaded before the service worker took control were not in its cache, so an offline reload could miss them. When the worker takes over, the page now lists the static files it has loaded and sends them over, and the worker waits for that before it claims the page.
+</Highlight>
+<Highlight title="An assistant that can be fooled and still can't act" result="Approve is the only way a change happens">
+Email text is untrusted. It goes into delimited blocks with angle brackets escaped, and the model is told not to follow instructions in it. The preview card is built from the real messages, not from what the model says, and replies show as plain text with no links or images. Even a fooled model can't change the mailbox without an Approve click.
 </Highlight>
 </Highlights>
 

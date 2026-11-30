@@ -1,4 +1,4 @@
 {
-  "gmail": "Gmail is called from the browser with the token in sessionStorage instead of through a mail backend, so no server holds mail. Cost: any script on the page can read the token, and closing the tab drops it.",
-  "app": "A fixed 30 second poll, not a shorter interval, to protect Gmail quota. Cost: new mail can appear 30 s late, and a faulty effect once turned the poll into 640 requests in 11 s."
+  "sync": "A hidden message in the user's own Gmail instead of a database, so settings follow the account and the server stores nothing. Cost: it syncs only while the app is open, a second device can be a minute behind, and the copy holds subjects and sender names of snoozed mail.",
+  "offline": "Only the last 100 inbox messages instead of the mailbox, so the copy stays small and sign-out can clear it. Cost: nothing older is readable offline, and sending needs a connection."
 }

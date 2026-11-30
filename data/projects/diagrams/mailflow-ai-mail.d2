@@ -1,23 +1,36 @@
 app: App + useAppStore\nReact 19, Zustand {
   class: client
-  tooltip: "One Zustand store holds mail per mailbox, filters, the open thread and the composer. Only the user and sign-in flag are persisted. useEmails loads 30 messages at a time, a 30 second timer refetches the current view, and filtering and sorting run client side."
+  tooltip: "One Zustand store holds mail, filters, the open thread and the composer. The message list is windowed with TanStack Virtual. Features reach mail through getMailProvider(), never by calling Gmail themselves."
 }
 
-tokens: sessionStorage\ntoken-storage.ts {
-  class: store
-  tooltip: "The access token that GmailService attaches to every call. It was stored at sign-in, and closing the tab drops it."
-}
-
-gmail: GmailService\nky, allSettled {
+gmail: services/gmail\nky, zod {
   class: service
-  tooltip: "Calls the Gmail REST API directly with the stored access token. Messages are fetched in parallel with Promise.allSettled, so one failed message is skipped. MIME parts are parsed into a typed model and HTML bodies are sanitised with DOMPurify before rendering."
+  tooltip: "The only code that calls Gmail from the browser. Responses are checked with zod at the edge. Outgoing messages are built by hand with stripped headers, an encoded subject and a cap of 18 MB for attachments."
 }
 
-google: "Gmail API\ngmail.modify scope" {
+google: Gmail API\ngmail.modify scope {
   class: external
-  tooltip: "Called from the browser with the gmail.modify scope and the user's own access token. No server holds the mail."
+  tooltip: "Called from the browser with the user's own access token. No MailFlowAI server sits between the page and Gmail."
 }
 
-app -> gmail: list, send
-tokens -> gmail: token
+offline: IndexedDB\nmailflow-offline {
+  class: store
+  tooltip: "The last 100 inbox messages of each account, so the inbox shows at once and stays readable offline. Signing out clears them. The service worker caches the app shell and static files, never mail."
+}
+
+sync: MailFlow/Sync\nhidden Gmail message {
+  class: store
+  tooltip: "One message per account, not in the inbox, holding one JSON document with rules, snoozes, reminders, snippets, writing style and triage settings. Never tokens."
+}
+
+engine: useSettingsSync\n5 s settle, 1 write a minute {
+  class: service
+  tooltip: "On load it compares the local settings with the newest Gmail copy and restores or merges. After a change it waits 5 seconds, then inserts a new copy and moves the old one to Trash, at most once a minute and only if something changed."
+}
+
+app -> gmail: list, label, send
 gmail -> google: REST
+app -> offline: save, read offline
+app -> engine: settings changes
+engine -> sync: insert new, trash old
+sync -> engine: restore, merge

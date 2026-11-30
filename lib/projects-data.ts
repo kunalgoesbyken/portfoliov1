@@ -114,13 +114,13 @@ export const OPEN_SOURCE_PROJECTS: Project[] = [
   {
     slug: "mailflow-ai",
     title: "MailFlowAI",
-    src: "/images/projects/mailflow-ai/01-inbox.webp",
+    src: "/images/projects/mailflow-ai/00-producthunt.webp",
     category: "AI product",
     description:
-      "Gmail with an assistant you can just ask: find that invoice, open it, draft a reply. It never sends anything until you click confirm.",
+      "A free Gmail client in the browser. Your mail never reaches a server, and the AI that reads it runs on your device in Chrome. The assistant asks you to approve every change.",
     details: [
-      "The assistant acts through four typed tool calls (Groq gpt-oss-120b) and cannot send mail; drafts go through the same confirm dialog as hand-written mail",
-      "Built with Next.js 15, React 19, Zustand and Tailwind CSS v4",
+      "Signs in with Google Identity Services in the browser, so the server never gets a Google token or your mail, and settings sync through a hidden message in your own Gmail instead of a database",
+      "Built with Next.js 15, React 19, Zustand and Tailwind CSS v4, with 193 unit tests and 50 Playwright spec files",
     ],
     tech: ["react", "ts", "tailwind", "gmail"],
     github: "https://github.com/kunalgoesbyken/MailFlowAI",

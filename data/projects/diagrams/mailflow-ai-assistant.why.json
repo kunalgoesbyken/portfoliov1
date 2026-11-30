@@ -1,3 +1,4 @@
 {
-  "chat": "Four typed tools that only prefill drafts, with no send tool, so every AI action is visible and a person confirms sends. Cost: the assistant cannot finish a task alone and sees only the ten most recent emails."
+  "card": "Every change to the mailbox is a proposal with an Approve button, built by the app from the real messages, instead of letting the model act. Even a fooled model cannot change the mailbox. Cost: each change needs a click, and the assistant cannot send, forward or delete for good.",
+  "model": "Chrome's built-in model on the device instead of a server model, so the text of real mail never leaves the browser and costs no credits. Cost: it needs desktop Chrome 148 or newer, about 22 GB of free disk and a one-time model download, and it does not run on phones."
 }

@@ -1,23 +1,31 @@
-auth: /auth/callback\nchecks state {
-  class: service
-  tooltip: "Runs in the browser. Checks the random OAuth state that initiateOAuth() stored in sessionStorage, then sends the code to the token route. Token refresh in services/auth.ts goes through the same route."
+page: Sign-in page\nGoogle Identity Services {
+  class: client
+  tooltip: "requestAccessToken() in services/gmail/oauth.ts loads Google's script and calls initTokenClient with the gmail.modify scope. It rejects the result if the scope was not granted."
 }
 
-oauth: "/api/auth/token\nserver-only secret" {
-  class: service
-  tooltip: "Exchanges the authorization code, and later the refresh token, for tokens at Google using GMAIL_CLIENT_SECRET, which is never sent to the browser."
-}
-
-google: Google OAuth\ntoken endpoint {
+popup: Google popup\naccount and consent {
   class: external
-  tooltip: "The sign-in redirect asks for the gmail.modify scope. The token endpoint serves the code exchange and refresh."
+  tooltip: "Google shows the account chooser and consent in a popup and hands an access token straight to the page. There is no authorization code, no refresh token and no client secret."
 }
 
 tokens: sessionStorage\ntoken-storage.ts {
   class: store
-  tooltip: "Holds the access and refresh tokens returned by the token route. They live in sessionStorage, so a closed tab signs the user out."
+  tooltip: "Holds the access token and its timestamp for the active account. Up to two more signed-in accounts are parked in a vault, also in sessionStorage. Closing the browser session signs the user out."
 }
 
-auth -> oauth: code
-oauth -> google: exchange
-auth -> tokens: save
+renew: getValidAccessToken\nrenew at 55 minutes {
+  class: service
+  tooltip: "Asks Google for a new token quietly (prompt empty, login_hint set) once the token is 55 minutes old or after a Gmail 401. If the browser blocks the quiet popup, a Continue banner appears and the click makes the same request."
+}
+
+setup: /api/setup\nbooleans only {
+  class: service
+  tooltip: "The only server call at sign-in. It says whether the client ID and the Groq key are set, as true or false, never their values. The sign-in page uses it to name a missing setting."
+}
+
+page -> popup: initTokenClient
+popup -> page: access token
+page -> tokens: save
+renew -> tokens: read, replace
+renew -> popup: quiet request
+page -> setup: settings set?

@@ -1,0 +1,3 @@
+{
+  "rule": "The AI only turns words into a checked rule from a fixed list of actions, and matching is plain code, so a wrong parse cannot send, forward or delete mail. Cost: a rule can only say what the schema can express, and rules run only while the app is open."
+}

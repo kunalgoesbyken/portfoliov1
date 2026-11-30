@@ -1,3 +1,3 @@
 {
-  "oauth": "Only the code exchange and refresh run on the server, so the client secret stays out of the bundle, instead of putting Gmail behind a backend too. Cost: sign-in and each token refresh add a server hop."
+  "page": "The Google Identity Services token flow in the browser instead of a server code exchange, so there is no client secret, no refresh token and no token route, and the server never holds a Google token. Cost: the token lasts about an hour and is renewed by a quick popup, which a browser can block."
 }

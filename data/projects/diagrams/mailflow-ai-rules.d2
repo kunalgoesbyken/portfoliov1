@@ -1,0 +1,30 @@
+words: Rule in words\n"archive anything from linkedin.com" {
+  class: client
+  tooltip: "Up to 500 characters of plain text. Examples: archive anything from linkedin.com, or label receipts as Finance and mark read."
+}
+
+parse: Parse to a rule\ndevice, or typed text to server {
+  class: service
+  tooltip: "The on-device model turns the words into a structured rule. If on-device AI is not ready, only the typed text goes to the server. The output is checked with zod and never used as raw model text."
+}
+
+rule: Rule schema\nfixed actions {
+  class: model
+  tooltip: "Up to 8 conditions (sender, recipient, subject, body, mailing list, category, older than N days, first-time sender) and 6 actions (label, archive, mark read, star, snooze, save a draft). Send, forward and delete are not in the list."
+}
+
+run: Runner\nplain code matching {
+  class: service
+  tooltip: "Matches rules against inbox mail loaded in the open tab when the app opens, after each sync and every 3 minutes. A Web Lock keeps two tabs from running together. Each run is capped at 40 actions and 3 drafts. Test rule shows what would match before the rule is turned on."
+}
+
+ledger: Ledger + history\nIndexedDB {
+  class: store
+  tooltip: "The applied ledger keeps a rule from handling the same email twice. The run history keeps each action so it can be undone, including labels, archive, snooze and saved drafts."
+}
+
+words -> parse
+parse -> rule: validate
+rule -> run
+run -> ledger: once per email
+run -> ledger: record for undo

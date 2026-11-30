@@ -1,0 +1,24 @@
+browser: Browser\ndemo or typed text {
+  class: client
+  tooltip: "The demo mailbox sends its sample mail. A signed-in account sends only text the user typed, for rule creation and AI search. Neither request carries a Google token."
+}
+
+guard: aiRoute\nwraps every AI route {
+  class: service
+  tooltip: "In order: per-IP rate limit, GROQ_API_KEY check, caller identity, the on and off switch, the global budget, a byte cap on the body, then a credit. Handlers validate input with zod, strip control characters, cap every field and drop model output that names ids the client never sent."
+}
+
+budget: Credits and caps\nserver memory {
+  class: store
+  tooltip: "5 credits per client IP per UTC day by default. One request costs one credit, and a whole assistant turn costs one. The credit is reserved before Groq is called and refunded if the upstream call fails. All callers share 200 requests per 10 minutes and an output cap of 1,024 tokens."
+}
+
+groq: Groq\ngpt-oss-120b {
+  class: model
+  tooltip: "Answers the demo mailbox and the typed-text requests. It never receives a signed-in account's mail."
+}
+
+browser -> guard: request
+guard -> budget: reserve credit
+guard -> groq: stream
+guard -> browser: credit headers

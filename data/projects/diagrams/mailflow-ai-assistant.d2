@@ -1,30 +1,31 @@
-app: App + useAppStore\nReact 19, Zustand {
+agent: Agent loop\nrunAgentTurn, 6 steps {
   class: client
-  tooltip: "Each chat request carries the user's text and a small context: current view, selected email, active filters and ten loaded emails. When the stream finishes, useAIChat applies the tool calls to the store, so every AI action is a visible change in the interface."
+  tooltip: "Runs in the browser. Each step sends the transcript to the on-device model and gets one tool call back. A turn ends when the model replies or after 6 steps."
 }
 
-chat: /api/chat\nstreamText, 4 tools {
-  class: service
-  tooltip: "Streams a Groq response with openEmail, navigateView, composeEmail and replyToEmail as Zod-typed tools. Each tool only returns an acknowledgement and none can send mail. The system prompt limits the model to email ids in the context."
-}
-
-groq: Groq\ngpt-oss-120b {
+model: Chrome Prompt API\nGemini Nano {
   class: model
-  tooltip: "Receives the chat history plus a compact context: current view, selected email, filters and the ten most recent emails as 100 character snippets. Replies stream back token by token."
+  tooltip: "Chrome's built-in model, run on the device. Output is constrained to a JSON schema with responseConstraint and checked again with zod. Email text goes in delimited blocks with angle brackets escaped, and the model is told never to follow instructions found in it."
 }
 
-composer: Composer\nconfirmation dialog {
-  class: client
-  tooltip: "Drafts from the assistant arrive here marked as written by the assistant. They go through the same composer and confirmation dialog as hand-written mail, so the user edits, presses Send and confirms."
-}
-
-gmail: GmailService\nonly send path {
+reads: Read tools\nsearch, read, open {
   class: service
-  tooltip: "The only way mail leaves the app. The assistant has no send tool, so a send happens only after the user confirms."
+  tooltip: "search, read, thread, open, navigate and draftReply run in the browser through the mail provider. The agent can only act on email ids that a search or read in the same session returned."
 }
 
-app -> chat: prompt
-chat -> groq: stream
-chat -> app: tool calls
-app -> composer: draft
-composer -> gmail: on confirm
+card: Approval card\nApprove or Cancel {
+  class: client
+  tooltip: "The ten change tools (archive, trash, mark read or unread, star, unstar, move to inbox, add or remove a label, snooze) only create a proposal. The app builds the card from the real messages, so the model cannot mislabel an action. A turn holds at most 4 proposals of up to 50 messages."
+}
+
+gmail: Gmail API\nfrom the browser {
+  class: external
+  tooltip: "Reads go here directly. An approved change runs through the same undoable path as every other mail action, and the session activity list keeps an Undo for each one."
+}
+
+agent -> model: transcript
+model -> agent: next tool call
+agent -> reads: search, read
+reads -> gmail
+agent -> card: proposals
+card -> gmail: on Approve

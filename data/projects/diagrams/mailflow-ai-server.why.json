@@ -1,0 +1,3 @@
+{
+  "guard": "A route list: signed-in callers may only use routes that name typedFields, and any other body field is rejected, so the server cannot receive mail even by mistake. Cost: the server cannot tell users apart, so limits are per IP plus one global budget, kept in memory and best effort on serverless hosts."
+}
