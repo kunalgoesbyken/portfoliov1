@@ -97,7 +97,7 @@ function ProjectPreview({
 
         <div
           className={cn(
-            "border-line-strong bg-surface-raised/70 absolute bottom-0 left-1/2 w-[86%] -translate-x-1/2 rounded-t-[10px] border border-b-0 p-1 pb-0 backdrop-blur-sm md:w-[82%]",
+            "border-neutral-700 bg-neutral-800 dark:border-line-strong dark:bg-surface-raised/70 absolute bottom-0 left-1/2 w-[86%] -translate-x-1/2 rounded-t-[10px] border border-b-0 p-1 pb-0 backdrop-blur-sm md:w-[82%]",
             "shadow-[0_-12px_32px_-12px_rgb(0_0_0/0.35)] dark:shadow-[0_-12px_32px_-8px_rgb(0_0_0/0.7)]",
             "h-[80%] transition-[height] duration-500 ease-[var(--ease-expo-out)] motion-reduce:transition-none md:h-[76%] md:group-hover:h-[70%]",
           )}
