@@ -13,6 +13,7 @@ export interface Project extends ProjectLinks {
   title: string;
   logo?: string;
   src: string;
+  thumb?: string;
   category: string;
   description: string;
   details?: string[];
@@ -25,6 +26,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     logo: "/images/projects/gostman/logo.png",
     title: "Gostman",
     src: "/images/projects/gostman/00-producthunt.webp",
+    thumb: "/images/projects/gostman/thumb.webp",
     category: "Developer tool",
     description:
       "Postman without the account, the bloat or the paywall. Test your APIs on desktop, in the browser or in CI, and let AI agents call them without ever seeing your keys.",
@@ -42,6 +44,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     logo: "/images/projects/pith/logo.png",
     title: "Pith",
     src: "/images/projects/pith/00-producthunt.webp",
+    thumb: "/images/projects/pith/thumb.webp",
     category: "Desktop app",
     description:
       "Autocomplete for every text box on your PC. Pause while you type and the rest of your sentence shows in grey; Tab keeps it. A small model runs on your CPU, so nothing you type leaves your machine.",
@@ -59,6 +62,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     logo: "/images/projects/seedfall/logo.png",
     title: "Seedfall",
     src: "/images/projects/seedfall/00-producthunt.webp",
+    thumb: "/images/projects/seedfall/thumb.webp",
     category: "Reliability testing",
     description:
       "Crashes your Go app thousands of ways on purpose, then replays any failure exactly. It found a bug in HashiCorp's Raft that can stop a server from coming back up.",
@@ -77,6 +81,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     logo: "/images/projects/aerosieve/logo.png",
     title: "AeroSieve",
     src: "/images/projects/aerosieve/00-producthunt.webp",
+    thumb: "/images/projects/aerosieve/thumb.webp",
     category: "Voice AI data pipeline",
     description:
       "Cleans messy recordings into training data for speech AI and says why it dropped each clip. On real Hindi phone calls, speech AI made more mistakes on exactly the clips it dropped.",
@@ -95,6 +100,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     slug: "codebase-indexer",
     title: "codebase-indexer",
     src: "/images/projects/codebase-indexer/00-producthunt.webp",
+    thumb: "/images/projects/codebase-indexer/thumb.webp",
     category: "Search and retrieval",
     description:
       "Search your code by what it does, not just what it's called. It runs fully offline on your laptop and re-checks an unchanged repo in 95 ms.",
@@ -108,6 +114,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     slug: "un-nexted",
     title: "Un-Nexted",
     src: "/images/projects/un-nexted/00-producthunt.webp",
+    thumb: "/images/projects/un-nexted/thumb.webp",
     category: "Framework internals",
     description:
       "I rebuilt the core of Next.js from scratch in under 700 lines to see how it really works: page routing, server rendering and the step that makes pages interactive.",
@@ -132,6 +139,7 @@ export const OPEN_SOURCE_PROJECTS: Project[] = [
     slug: "mailflow-ai",
     title: "MailFlowAI",
     src: "/images/projects/mailflow-ai/00-producthunt.webp",
+    thumb: "/images/projects/mailflow-ai/thumb.webp",
     category: "AI product",
     description:
       "A free Gmail client in the browser. Your mail never reaches a server, and the AI that reads it runs on your device in Chrome. The assistant asks you to approve every change.",
@@ -157,8 +165,6 @@ export const OPEN_SOURCE_PROJECTS: Project[] = [
 ];
 
 export const ALL_PROJECTS: Project[] = [...DEPLOYED_PROJECTS, ...OPEN_SOURCE_PROJECTS];
-
-export const isPoster = (project: Project) => project.src.includes("00-producthunt");
 
 export const projectPath = (slug: string) => `/projects/${slug}`;
 

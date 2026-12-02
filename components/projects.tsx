@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import {
   DEPLOYED_PROJECTS,
-  isPoster,
   OPEN_SOURCE_PROJECTS,
   projectPath,
   type Project,
@@ -71,7 +70,7 @@ function ProjectPreview({
         )}
       >
         <Image
-          src={project.src}
+          src={project.thumb ?? project.src}
           alt=""
           aria-hidden="true"
           fill
@@ -105,11 +104,11 @@ function ProjectPreview({
         >
           <div className="relative size-full overflow-hidden rounded-t-md shadow-[0_0_0_1px_var(--line)]">
             <Image
-              src={project.src}
+              src={project.thumb ?? project.src}
               alt={project.title}
               fill
               {...(priority ? LCP_IMAGE_PROPS : {})}
-              className={cn("object-cover dark:brightness-90", isPoster(project) ? "origin-left scale-[1.9] object-left" : "object-top")}
+              className="object-cover object-top dark:brightness-90"
             />
           </div>
         </div>
