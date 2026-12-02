@@ -1,0 +1,74 @@
+---
+role: "Solo, design to release"
+start: "2026-11"
+end: "2026-12"
+summary: Free, open source autocomplete for every text box on Windows, and experimentally on Linux. Pause while you type and Pith shows the rest of your sentence in grey at the caret. Tab keeps it. A small model runs on your CPU, so nothing you type leaves your PC.
+stats:
+  - { value: "29%", label: "keystrokes saved if every right suggestion is accepted" }
+  - { value: "7.4 MB", label: "one exe, no webview, no installer, no runtime DLLs" }
+  - { value: "~30 MB", label: "RAM while idle, ~610 MB with the model loaded" }
+  - { value: "9", label: "languages replayed in the typing benchmark" }
+gallery:
+  - { src: /images/projects/pith/00-producthunt.webp, caption: "Free and open source autocomplete for every text box. Runs on your CPU, no account" }
+  - { src: /images/projects/pith/01-email.webp, caption: "Writing a reply in a compose window: the grey word is Pith's, and Tab keeps it" }
+  - { src: /images/projects/pith/02-notepad.webp, caption: "The same suggestion in Windows Notepad, drawn in the field's own font" }
+  - { src: /images/projects/pith/03-learns-how-you-write.webp, caption: "Tone and recent work stay on the PC and are off until you turn them on, and the language follows your keyboard" }
+  - { src: /images/projects/pith/04-keystrokes-saved.webp, caption: "Keystrokes saved per sample, replayed offline on an i5-9300H laptop with the standard model" }
+  - { src: /images/projects/pith/05-landing.webp, caption: "The landing page at pith.kunalrc.xyz with a box you can type in" }
+stack:
+  - "Rust"
+  - "llama.cpp"
+  - "Windows UI Automation"
+  - "Direct2D"
+  - "AT-SPI"
+  - "X11"
+  - "GitHub Actions"
+  - "Astro"
+  - "Vercel"
+---
+
+<Section kicker="For everyone" title="What it does">
+
+Most autocomplete lives inside one app. Phone keyboards have it, Gmail has it, and everywhere else you type every word yourself. Pith adds it to every text box on your PC.
+
+You type, and when you pause, the rest of your sentence appears in grey right after the caret, in the field's own font. Tab keeps all of it, Ctrl+Right keeps one word, and Esc hides it. When you finish a misspelled word, Pith offers the fix instead, such as `teh → the`, and Tab applies it.
+
+A model with 0.6 billion parameters runs on your CPU, so there is no account, no telemetry and no cloud. It is built for ordinary laptops with 8 GB of RAM and no graphics card. The only network use is one download of the model and an update check you start yourself.
+
+Pith never reads password fields, password managers or sign-in screens. It follows your keyboard layout, so a German keyboard gets German suggestions.
+
+</Section>
+
+<Section kicker="For engineers" title="How I built it">
+
+The workspace is five Rust crates. `core` holds the engine, config, policy, placement and stats and has no platform code, so it is unit-tested on its own. `infer` wraps llama.cpp, the worker thread, the model download and an optional remote backend. `windows` and `linux` hold everything that touches the operating system. `app` builds `pith.exe` on Windows and `pith` on Linux.
+
+### 1. Read the field without a keyboard hook
+
+1. Pith reads text through Windows UI Automation on a background thread with 250 ms timeouts, so an app that hangs never freezes Pith.
+2. It notices typing through WinEvents for focus, value and caret changes, not a keyboard hook, so it never sees your keystrokes.
+3. Password fields, IME composition, selections, terminals, password managers and sign-in screens are skipped. Code editors are skipped until you allow them.
+4. On Linux the same job is done through AT-SPI from the focused field only, and the accept keys are X key grabs held only while a suggestion is shown.
+
+### 2. Predict the next words
+
+1. llama.cpp runs in the same process. The KV cache is reused across keystrokes, so each new letter costs a small step instead of a full prompt.
+2. A half-typed word is removed from the prompt and forced as the start of the generation, so the suggestion finishes the word.
+3. Low-confidence suggestions are dropped, and so is anything that repeats the punctuation after the caret or runs over more than one sentence.
+4. The model is chosen from your memory and cores: SmolLM2 360M, Qwen3 0.6B or Qwen3 1.7B, all 4-bit GGUF files checked by SHA-256 after download.
+
+### 3. Show it, and take it back safely
+
+1. The suggestion is drawn in a click-through, non-activating layered window in the field's own font and colour at reduced opacity. When an app reports no caret, it shows in a small pill under the field instead.
+2. The accept keys and Esc are registered with `RegisterHotKey` only while a suggestion is visible, and released right after.
+3. Before inserting, Pith re-reads the field and acts only if the suggestion still fits what is on screen. A paste through the clipboard refuses to run over an image or files and restores whatever was there.
+4. Typo fixes use the Windows Spell Checking API in the language of your keyboard layout and apply only a single-word, one-edit correction.
+
+### 4. Prove it on real apps
+
+1. `typing_bench` replays 12 samples in 9 languages keystroke by keystroke and reports latency and how often the suggestion matches what was typed next.
+2. `e2e` drives the whole app against its own RichEdit windows through window messages, so it never types into other apps.
+3. A weekly GitHub Actions workflow runs the app against real Chrome, Edge, Electron and Notepad and reports, per app, whether Pith reads the text and caret, shows a suggestion and inserts it.
+4. Releases carry a build provenance attestation and `SHA256SUMS`, and the README explains the unsigned-exe SmartScreen warning and how to verify a download.
+
+</Section>
