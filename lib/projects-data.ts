@@ -158,6 +158,8 @@ export const OPEN_SOURCE_PROJECTS: Project[] = [
 
 export const ALL_PROJECTS: Project[] = [...DEPLOYED_PROJECTS, ...OPEN_SOURCE_PROJECTS];
 
+export const isPoster = (project: Project) => project.src.includes("00-producthunt");
+
 export const projectPath = (slug: string) => `/projects/${slug}`;
 
 const LINK_KINDS = [

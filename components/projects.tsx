@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import {
   DEPLOYED_PROJECTS,
+  isPoster,
   OPEN_SOURCE_PROJECTS,
   projectPath,
   type Project,
@@ -108,7 +109,7 @@ function ProjectPreview({
               alt={project.title}
               fill
               {...(priority ? LCP_IMAGE_PROPS : {})}
-              className="object-cover object-top dark:brightness-90"
+              className={cn("object-cover dark:brightness-90", isPoster(project) ? "origin-left scale-[1.9] object-left" : "object-top")}
             />
           </div>
         </div>
