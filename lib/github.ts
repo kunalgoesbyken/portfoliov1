@@ -30,25 +30,43 @@ export interface PullRequest {
     state: PRState;
 }
 
+export interface Contribution {
+    id: string;
+    title: string;
+    url: string;
+}
+
+interface Issue {
+    id: string;
+    title: string;
+    url: string;
+    repository: PR["repository"];
+    state: "OPEN" | "CLOSED";
+    stateReason: "COMPLETED" | "NOT_PLANNED" | "DUPLICATE" | "REOPENED" | null;
+    closedAt: string | null;
+}
+
 export interface RepositoryContribution {
     nameWithOwner: string;
     name: string;
     url: string;
     avatarUrl: string;
     stars: number;
-    merged: [PullRequest, ...PullRequest[]];
+    items: [Contribution, ...Contribution[]];
 }
 
 export interface GithubData {
     prs: PullRequest[];
     repositories: RepositoryContribution[];
     inReview: number;
+    fixedIssues: RepositoryContribution[];
+    issuesFiled: number;
     contributions: Activity[];
 }
 
-interface SearchPage {
+interface SearchPage<T> {
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
-    nodes: PR[];
+    nodes: T[];
 }
 
 interface ContributionDay {
@@ -67,9 +85,10 @@ interface CalendarResponse {
 
 const GRAPHQL_URL = "https://api.github.com/graphql";
 const PR_SEARCH = `author:${GITHUB_USERNAME} -user:${GITHUB_USERNAME} type:pr`;
+const ISSUE_SEARCH = `author:${GITHUB_USERNAME} -user:${GITHUB_USERNAME} type:issue`;
 const CONTRIBUTION_LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"];
 
-export const EMPTY_GITHUB_DATA: GithubData = { prs: [], repositories: [], inReview: 0, contributions: [] };
+export const EMPTY_GITHUB_DATA: GithubData = { prs: [], repositories: [], inReview: 0, fixedIssues: [], issuesFiled: 0, contributions: [] };
 
 const SEARCH_PAGE_FRAGMENT = `
   fragment SearchPageFields on SearchResultItemConnection {
@@ -84,6 +103,15 @@ const SEARCH_PAGE_FRAGMENT = `
         state
         createdAt
         mergedAt
+        closedAt
+      }
+      ... on Issue {
+        id
+        title
+        url
+        repository { nameWithOwner name url stargazerCount owner { avatarUrl } }
+        state
+        stateReason
         closedAt
       }
     }
@@ -138,15 +166,15 @@ async function graphql<T>(query: string, variables: Record<string, unknown>): Pr
     return json.data;
 }
 
-async function collectPRs(): Promise<PR[]> {
-    const prs: PR[] = [];
+async function collectSearch<T>(query: string): Promise<T[]> {
+    const results: T[] = [];
     let after: string | null = null;
     do {
-        const { search }: { search: SearchPage } = await graphql(SEARCH_PAGE_QUERY, { search: PR_SEARCH, first: GITHUB_PR_PAGE_SIZE, after });
-        prs.push(...search.nodes);
+        const { search }: { search: SearchPage<T> } = await graphql(SEARCH_PAGE_QUERY, { search: query, first: GITHUB_PR_PAGE_SIZE, after });
+        results.push(...search.nodes);
         after = search.pageInfo.hasNextPage ? search.pageInfo.endCursor : null;
     } while (after);
-    return prs;
+    return results;
 }
 
 async function collectActivities(): Promise<Activity[]> {
@@ -156,35 +184,41 @@ async function collectActivities(): Promise<Activity[]> {
 
 const latestActivity = (pr: PR) => new Date(pr.mergedAt || pr.closedAt || pr.createdAt).getTime();
 
+const latestClosed = (a: Issue, b: Issue) => new Date(b.closedAt ?? 0).getTime() - new Date(a.closedAt ?? 0).getTime();
+
 const toPullRequest = ({ id, title, url, repository, state }: PR): PullRequest => ({ id, title, url, repository: repository.nameWithOwner, state });
+
+const toContribution = ({ id, title, url }: Contribution): Contribution => ({ id, title, url });
 
 const isDocFile = (path: string) => DOC_FILE_EXTENSIONS.some((extension) => path.toLowerCase().endsWith(extension));
 
-const isNotable = (pr: PR) =>
-    pr.repository.stargazerCount >= MIN_REPO_STARS && pr.files.nodes.some((file) => !isDocFile(file.path));
+const isStarred = ({ repository }: { repository: PR["repository"] }) => repository.stargazerCount >= MIN_REPO_STARS;
 
-const byMergedThenStars = (a: RepositoryContribution, b: RepositoryContribution) =>
-    b.merged.length - a.merged.length || b.stars - a.stars;
+const isNotable = (pr: PR) => isStarred(pr) && pr.files.nodes.some((file) => !isDocFile(file.path));
 
-const toRepositories = (prs: PR[]): RepositoryContribution[] => {
+const isFixed = (issue: Issue) => issue.state === "CLOSED" && issue.stateReason === "COMPLETED";
+
+const byCountThenStars = (a: RepositoryContribution, b: RepositoryContribution) =>
+    b.items.length - a.items.length || b.stars - a.stars;
+
+const toRepositories = (entries: (Contribution & { repository: PR["repository"] })[]): RepositoryContribution[] => {
     const byName = new Map<string, RepositoryContribution>();
-    for (const pr of prs) {
-        if (pr.state !== "MERGED") continue;
-        const { nameWithOwner, name, url, stargazerCount, owner } = pr.repository;
+    for (const entry of entries) {
+        const { nameWithOwner, name, url, stargazerCount, owner } = entry.repository;
         const existing = byName.get(nameWithOwner);
         if (existing) {
-            existing.merged.push(toPullRequest(pr));
+            existing.items.push(toContribution(entry));
             continue;
         }
-        byName.set(nameWithOwner, { nameWithOwner, name, url, avatarUrl: owner.avatarUrl, stars: stargazerCount, merged: [toPullRequest(pr)] });
+        byName.set(nameWithOwner, { nameWithOwner, name, url, avatarUrl: owner.avatarUrl, stars: stargazerCount, items: [toContribution(entry)] });
     }
-    return [...byName.values()].sort(byMergedThenStars);
+    return [...byName.values()].sort(byCountThenStars);
 };
 
 export const byStars = (repositories: RepositoryContribution[]) => [...repositories].sort((a, b) => b.stars - a.stars);
 
-export const mergedCount = (repositories: RepositoryContribution[]) =>
-    repositories.reduce((total, repository) => total + repository.merged.length, 0);
+export const itemCount = (repositories: RepositoryContribution[]) =>
+    repositories.reduce((total, repository) => total + repository.items.length, 0);
 
 const toActivities = (weeks: { contributionDays: ContributionDay[] }[]): Activity[] =>
     weeks.flatMap((week) =>
@@ -196,13 +230,19 @@ const toActivities = (weeks: { contributionDays: ContributionDay[] }[]): Activit
     );
 
 export async function getGithubData(): Promise<GithubData> {
-    const [collected, contributions] = await Promise.all([collectPRs(), collectActivities()]);
+    const [collected, issues, contributions] = await Promise.all([
+        collectSearch<PR>(PR_SEARCH),
+        collectSearch<Issue>(ISSUE_SEARCH),
+        collectActivities(),
+    ]);
     const prs = collected.sort((a, b) => latestActivity(b) - latestActivity(a));
     const notable = prs.filter(isNotable);
     return {
         prs: prs.map(toPullRequest),
-        repositories: toRepositories(notable),
+        repositories: toRepositories(notable.filter((pr) => pr.state === "MERGED")),
         inReview: notable.filter((pr) => pr.state === "OPEN").length,
+        fixedIssues: toRepositories(issues.filter((issue) => isStarred(issue) && isFixed(issue)).sort(latestClosed)),
+        issuesFiled: issues.filter(isStarred).length,
         contributions,
     };
 }

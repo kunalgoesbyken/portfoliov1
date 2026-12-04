@@ -7,6 +7,7 @@ import { techNames } from "@/lib/tech-icons";
 import { ALL_PROJECTS, projectLinkEntries, projectPath, type Project } from "@/lib/projects-data";
 import { EXPERIENCES, experiencePeriod, type Experience } from "@/lib/experience-data";
 import { getCaseStudy, type CaseStudy } from "@/lib/case-studies";
+import { getAdvisories, type Advisory } from "@/lib/advisories";
 import { EMPTY_GITHUB_DATA, getGithubData, type GithubData, type PRState, type RepositoryContribution } from "@/lib/github";
 import { getLocalBlogs, unwrittenRemotePosts, type Blog, type BlogMeta } from "@/util/mdx_clean";
 import { getMediumPosts } from "@/util/medium";
@@ -95,15 +96,24 @@ const pullRequestTotals = (prs: GithubData["prs"]) => {
   return `Merged pull requests: ${merged.length} across ${mergedRepos} repositories. Open: ${withState("OPEN").length}. Closed without merging: ${withState("CLOSED").length}.`;
 };
 
-const repositoryContext = ({ nameWithOwner, url, stars, merged }: RepositoryContribution) =>
-  `${nameWithOwner} (${url}, ${stars} stars): ${merged.length} merged`;
+const repositoryContext = (verb: string) => ({ nameWithOwner, url, stars, items }: RepositoryContribution) =>
+  `${nameWithOwner} (${url}, ${stars} stars): ${items.length} ${verb}`;
 
-const openSourceContext = ({ repositories, prs }: GithubData) =>
+const advisoryContext = (advisories: Advisory[]) =>
+  advisories.length
+    ? `Credited security advisories:\n${bullets(advisories.map((advisory) => `${advisory.id} (${advisory.severity}, ${advisory.repository}, ${advisory.url}): ${advisory.summary}`))}`
+    : "";
+
+const openSourceContext = ({ repositories, prs, fixedIssues }: GithubData, advisories: Advisory[]) =>
   [
     prs.length ? pullRequestTotals(prs) : "",
     repositories.length
-      ? `Merged code contributions to third-party repositories, most merges first:\n${bullets(repositories.map(repositoryContext))}`
+      ? `Merged code contributions to third-party repositories, most merges first:\n${bullets(repositories.map(repositoryContext("merged")))}`
       : "",
+    fixedIssues.length
+      ? `Issues Kunal reported in third-party repositories that maintainers closed as fixed:\n${bullets(fixedIssues.map(repositoryContext("fixed")))}`
+      : "",
+    advisoryContext(advisories),
     prs.length
       ? `Pull requests, latest first:\n${bullets(prs.map((pr) => `[${pr.state}] ${pr.repository}: ${pr.title} (${pr.url})`))}`
       : "",
@@ -128,12 +138,13 @@ const getCaseStudies = async () => {
 };
 
 async function getPortfolioKnowledge(): Promise<string> {
-  const [about, caseStudies, localPosts, remotePosts, github] = await Promise.all([
+  const [about, caseStudies, localPosts, remotePosts, github, advisories] = await Promise.all([
     readAbout(),
     getCaseStudies(),
     settled(getLocalBlogs(), []),
     getMediumPosts(),
     settled(getGithubData(), EMPTY_GITHUB_DATA),
+    settled(getAdvisories(), []),
   ]);
 
   return [
@@ -145,7 +156,7 @@ async function getPortfolioKnowledge(): Promise<string> {
       ...localPosts.map(localPostContext),
       ...unwrittenRemotePosts(localPosts.map((post) => post.data), remotePosts).map(remotePostContext),
     ].join("\n\n")),
-    section("Open source", openSourceContext(github)),
+    section("Open source", openSourceContext(github, advisories)),
   ]
     .filter(Boolean)
     .join("\n\n");

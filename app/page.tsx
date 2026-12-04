@@ -12,6 +12,7 @@ import GithubGraph from "@/components/githubgraph";
 import { proofOfWorkDescription } from "@/components/open-source-summary";
 import LazySkills from "@/components/lazy-skills";
 import { BlogList } from "@/components/blog-list";
+import { getAdvisories } from "@/lib/advisories";
 import { getGithubData } from "@/lib/github";
 import { getAllBlogs } from "@/util/mdx_clean";
 import { PROOF_OF_WORK_ANCHOR, SITE_AVATAR, SITE_LOCATION, SITE_NAME, SITE_ROLE } from "@/lib/site";
@@ -20,8 +21,8 @@ import { SOCIAL_LINKS } from "@/lib/social-links";
 const LATEST_POSTS = 2;
 
 export default async function Home() {
-  const [githubData, posts] = await Promise.all([getGithubData(), getAllBlogs()]);
-  const proofItems = proofOfWorkDescription(githubData.repositories, githubData.inReview);
+  const [githubData, advisories, posts] = await Promise.all([getGithubData(), getAdvisories(), getAllBlogs()]);
+  const proofItems = proofOfWorkDescription(githubData, advisories);
 
   return (
     <PageShell>
@@ -72,7 +73,7 @@ export default async function Home() {
         title="Proof of work"
         description={proofItems && <InlineList>{proofItems}</InlineList>}
       >
-        <GithubGraph data={githubData} />
+        <GithubGraph data={githubData} advisories={advisories} />
       </Section>
 
       <Section title="Writing" action={<Link href="/blog" className="text-toggle hit-44 shrink-0 gap-1.5">All posts<ArrowRight aria-hidden="true" className="size-3.5" /></Link>}>

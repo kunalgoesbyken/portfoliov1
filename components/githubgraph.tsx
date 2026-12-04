@@ -1,10 +1,12 @@
 "use client";
 
-import { cloneElement } from "react";
+import { cloneElement, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import type { Activity, BlockElement } from "react-activity-calendar";
 import MountOnVisible from "@/components/ui/mount-on-visible";
 import OpenSource from "@/components/open-source";
+import SecurityAdvisories from "@/components/security-advisories";
+import type { Advisory } from "@/lib/advisories";
 import type { GithubData } from "@/lib/github";
 
 const ActivityCalendar = dynamic(() => import("react-activity-calendar").then((mod) => ({ default: mod.ActivityCalendar })), { ssr: false });
@@ -12,6 +14,7 @@ const Tooltip = dynamic(() => import("react-tooltip").then((mod) => ({ default: 
 
 interface GithubGraphProps {
   data: GithubData;
+  advisories: Advisory[];
 }
 
 const CONTRIBUTION_COLORS = ["var(--contrib-0)", "var(--contrib-1)", "var(--contrib-2)", "var(--contrib-3)", "var(--contrib-4)"];
@@ -53,11 +56,27 @@ const ContributionCalendar = ({ contributions }: { contributions: Activity[] }) 
   </MountOnVisible>
 );
 
-const GithubGraph = ({ data }: GithubGraphProps) => (
+const Block = ({ title, show, children }: { title: string; show: boolean; children: ReactNode }) =>
+  show && (
+    <div className="mt-10 first:mt-0">
+      <h3 className="mb-4 font-custom2 text-xs tracking-wide text-fg-subtle uppercase">{title}</h3>
+      {children}
+    </div>
+  );
+
+const GithubGraph = ({ data, advisories }: GithubGraphProps) => (
   <>
-    <OpenSource repositories={data.repositories} />
+    <Block title="Merged pull requests" show={data.repositories.length > 0}>
+      <OpenSource repositories={data.repositories} verb="merged" itemLabel="merged pull requests" />
+    </Block>
+    <Block title="Issues I reported that got fixed" show={data.fixedIssues.length > 0}>
+      <OpenSource repositories={data.fixedIssues} verb="fixed" itemLabel="fixed issues" />
+    </Block>
+    <Block title="Security advisories" show={advisories.length > 0}>
+      <SecurityAdvisories advisories={advisories} />
+    </Block>
     {data.contributions.length > 0 && (
-      <div className="mt-8">
+      <div className="mt-10">
         <ContributionCalendar contributions={data.contributions} />
       </div>
     )}
