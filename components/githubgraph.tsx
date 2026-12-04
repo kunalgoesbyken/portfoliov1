@@ -1,11 +1,10 @@
 "use client";
 
-import { cloneElement, type ReactNode } from "react";
+import { cloneElement } from "react";
 import dynamic from "next/dynamic";
 import type { Activity, BlockElement } from "react-activity-calendar";
 import MountOnVisible from "@/components/ui/mount-on-visible";
 import OpenSource from "@/components/open-source";
-import SecurityAdvisories from "@/components/security-advisories";
 import type { Advisory } from "@/lib/advisories";
 import type { GithubData } from "@/lib/github";
 
@@ -56,27 +55,11 @@ const ContributionCalendar = ({ contributions }: { contributions: Activity[] }) 
   </MountOnVisible>
 );
 
-const Block = ({ title, show, children }: { title: string; show: boolean; children: ReactNode }) =>
-  show && (
-    <div className="mt-10 first:mt-0">
-      <h3 className="mb-4 font-custom2 text-xs tracking-wide text-fg-subtle uppercase">{title}</h3>
-      {children}
-    </div>
-  );
-
 const GithubGraph = ({ data, advisories }: GithubGraphProps) => (
   <>
-    <Block title="Merged pull requests" show={data.repositories.length > 0}>
-      <OpenSource repositories={data.repositories} verb="merged" itemLabel="merged pull requests" />
-    </Block>
-    <Block title="Issues I reported that got fixed" show={data.fixedIssues.length > 0}>
-      <OpenSource repositories={data.fixedIssues} verb="fixed" itemLabel="fixed issues" />
-    </Block>
-    <Block title="Security advisories" show={advisories.length > 0}>
-      <SecurityAdvisories advisories={advisories} />
-    </Block>
+    <OpenSource repositories={data.repositories} advisories={advisories} />
     {data.contributions.length > 0 && (
-      <div className="mt-10">
+      <div className="mt-8">
         <ContributionCalendar contributions={data.contributions} />
       </div>
     )}

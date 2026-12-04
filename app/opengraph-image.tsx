@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ImageResponse } from "next/og";
 import { EXPERIENCES } from "@/lib/experience-data";
-import { byStars, getGithubData, itemCount } from "@/lib/github";
+import { byStars, getGithubData, mergedCount, withMerges } from "@/lib/github";
 import { DEPLOYED_PROJECTS } from "@/lib/projects-data";
 import { SITE_AVATAR, SITE_LOCATION, SITE_NAME, SITE_ROLE, SITE_URL } from "@/lib/site";
 import { countOf } from "@/lib/utils";
@@ -55,7 +55,7 @@ export default async function OpenGraphImage() {
     getGithubData(),
   ]);
   const headline = [current && `${current.designation} at ${current.company}`, SITE_ROLE, SITE_LOCATION].filter(Boolean).join("  ·  ");
-  const contributed = byStars(repositories).slice(0, HEADLINE_REPOSITORIES);
+  const contributed = byStars(withMerges(repositories)).slice(0, HEADLINE_REPOSITORIES);
 
   return new ImageResponse(
     (
@@ -91,7 +91,7 @@ export default async function OpenGraphImage() {
             ))}
           </Row>
           {contributed.length > 0 && (
-            <Row label="Contributed to" note={countOf(itemCount(repositories), "merged PR", "merged PRs")}>
+            <Row label="Contributed to" note={countOf(mergedCount(repositories), "merged PR", "merged PRs")}>
               {contributed.map(({ nameWithOwner, name, avatarUrl }) => (
                 <Mark key={nameWithOwner} src={avatarUrl} width={MARK_HEIGHT - 4} height={MARK_HEIGHT - 4} name={name} />
               ))}

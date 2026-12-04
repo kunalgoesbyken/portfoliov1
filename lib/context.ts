@@ -96,22 +96,19 @@ const pullRequestTotals = (prs: GithubData["prs"]) => {
   return `Merged pull requests: ${merged.length} across ${mergedRepos} repositories. Open: ${withState("OPEN").length}. Closed without merging: ${withState("CLOSED").length}.`;
 };
 
-const repositoryContext = (verb: string) => ({ nameWithOwner, url, stars, items }: RepositoryContribution) =>
-  `${nameWithOwner} (${url}, ${stars} stars): ${items.length} ${verb}`;
+const repositoryContext = ({ nameWithOwner, url, stars, merged, fixed }: RepositoryContribution) =>
+  `${nameWithOwner} (${url}, ${stars} stars): ${merged.length} merged pull requests, ${fixed.length} reported issues fixed`;
 
 const advisoryContext = (advisories: Advisory[]) =>
   advisories.length
     ? `Credited security advisories:\n${bullets(advisories.map((advisory) => `${advisory.id} (${advisory.severity}, ${advisory.repository}, ${advisory.url}): ${advisory.summary}`))}`
     : "";
 
-const openSourceContext = ({ repositories, prs, fixedIssues }: GithubData, advisories: Advisory[]) =>
+const openSourceContext = ({ repositories, prs }: GithubData, advisories: Advisory[]) =>
   [
     prs.length ? pullRequestTotals(prs) : "",
     repositories.length
-      ? `Merged code contributions to third-party repositories, most merges first:\n${bullets(repositories.map(repositoryContext("merged")))}`
-      : "",
-    fixedIssues.length
-      ? `Issues Kunal reported in third-party repositories that maintainers closed as fixed:\n${bullets(fixedIssues.map(repositoryContext("fixed")))}`
+      ? `Third-party repositories Kunal contributed to (merged pull requests, and issues he reported that maintainers closed as fixed), most first:\n${bullets(repositories.map(repositoryContext))}`
       : "",
     advisoryContext(advisories),
     prs.length

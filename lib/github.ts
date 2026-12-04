@@ -52,14 +52,14 @@ export interface RepositoryContribution {
     url: string;
     avatarUrl: string;
     stars: number;
-    items: [Contribution, ...Contribution[]];
+    merged: Contribution[];
+    fixed: Contribution[];
 }
 
 export interface GithubData {
     prs: PullRequest[];
     repositories: RepositoryContribution[];
     inReview: number;
-    fixedIssues: RepositoryContribution[];
     issuesFiled: number;
     contributions: Activity[];
 }
@@ -88,7 +88,7 @@ const PR_SEARCH = `author:${GITHUB_USERNAME} -user:${GITHUB_USERNAME} type:pr`;
 const ISSUE_SEARCH = `author:${GITHUB_USERNAME} -user:${GITHUB_USERNAME} type:issue`;
 const CONTRIBUTION_LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"];
 
-export const EMPTY_GITHUB_DATA: GithubData = { prs: [], repositories: [], inReview: 0, fixedIssues: [], issuesFiled: 0, contributions: [] };
+export const EMPTY_GITHUB_DATA: GithubData = { prs: [], repositories: [], inReview: 0, issuesFiled: 0, contributions: [] };
 
 const SEARCH_PAGE_FRAGMENT = `
   fragment SearchPageFields on SearchResultItemConnection {
@@ -198,27 +198,35 @@ const isNotable = (pr: PR) => isStarred(pr) && pr.files.nodes.some((file) => !is
 
 const isFixed = (issue: Issue) => issue.state === "CLOSED" && issue.stateReason === "COMPLETED";
 
-const byCountThenStars = (a: RepositoryContribution, b: RepositoryContribution) =>
-    b.items.length - a.items.length || b.stars - a.stars;
+type RepositoryEntry = Contribution & { repository: PR["repository"] };
 
-const toRepositories = (entries: (Contribution & { repository: PR["repository"] })[]): RepositoryContribution[] => {
+const contributionTotal = (repository: RepositoryContribution) => repository.merged.length + repository.fixed.length;
+
+const byCountThenStars = (a: RepositoryContribution, b: RepositoryContribution) =>
+    contributionTotal(b) - contributionTotal(a) || b.stars - a.stars;
+
+const toRepositories = (merged: RepositoryEntry[], fixed: RepositoryEntry[]): RepositoryContribution[] => {
     const byName = new Map<string, RepositoryContribution>();
-    for (const entry of entries) {
+    const add = (entry: RepositoryEntry, kind: "merged" | "fixed") => {
         const { nameWithOwner, name, url, stargazerCount, owner } = entry.repository;
-        const existing = byName.get(nameWithOwner);
-        if (existing) {
-            existing.items.push(toContribution(entry));
-            continue;
-        }
-        byName.set(nameWithOwner, { nameWithOwner, name, url, avatarUrl: owner.avatarUrl, stars: stargazerCount, items: [toContribution(entry)] });
-    }
+        const repository = byName.get(nameWithOwner) ?? { nameWithOwner, name, url, avatarUrl: owner.avatarUrl, stars: stargazerCount, merged: [], fixed: [] };
+        repository[kind].push(toContribution(entry));
+        byName.set(nameWithOwner, repository);
+    };
+    merged.forEach((entry) => add(entry, "merged"));
+    fixed.forEach((entry) => add(entry, "fixed"));
     return [...byName.values()].sort(byCountThenStars);
 };
 
 export const byStars = (repositories: RepositoryContribution[]) => [...repositories].sort((a, b) => b.stars - a.stars);
 
-export const itemCount = (repositories: RepositoryContribution[]) =>
-    repositories.reduce((total, repository) => total + repository.items.length, 0);
+export const mergedCount = (repositories: RepositoryContribution[]) =>
+    repositories.reduce((total, repository) => total + repository.merged.length, 0);
+
+export const fixedCount = (repositories: RepositoryContribution[]) =>
+    repositories.reduce((total, repository) => total + repository.fixed.length, 0);
+
+export const withMerges = (repositories: RepositoryContribution[]) => repositories.filter((repository) => repository.merged.length > 0);
 
 const toActivities = (weeks: { contributionDays: ContributionDay[] }[]): Activity[] =>
     weeks.flatMap((week) =>
@@ -239,9 +247,11 @@ export async function getGithubData(): Promise<GithubData> {
     const notable = prs.filter(isNotable);
     return {
         prs: prs.map(toPullRequest),
-        repositories: toRepositories(notable.filter((pr) => pr.state === "MERGED")),
+        repositories: toRepositories(
+            notable.filter((pr) => pr.state === "MERGED"),
+            issues.filter((issue) => isStarred(issue) && isFixed(issue)).sort(latestClosed),
+        ),
         inReview: notable.filter((pr) => pr.state === "OPEN").length,
-        fixedIssues: toRepositories(issues.filter((issue) => isStarred(issue) && isFixed(issue)).sort(latestClosed)),
         issuesFiled: issues.filter(isStarred).length,
         contributions,
     };
