@@ -59,7 +59,6 @@ export interface RepositoryContribution {
 export interface GithubData {
     prs: PullRequest[];
     repositories: RepositoryContribution[];
-    inReview: number;
     issuesFiled: number;
     contributions: Activity[];
 }
@@ -88,7 +87,7 @@ const PR_SEARCH = `author:${GITHUB_USERNAME} -user:${GITHUB_USERNAME} type:pr`;
 const ISSUE_SEARCH = `author:${GITHUB_USERNAME} -user:${GITHUB_USERNAME} type:issue`;
 const CONTRIBUTION_LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"];
 
-export const EMPTY_GITHUB_DATA: GithubData = { prs: [], repositories: [], inReview: 0, issuesFiled: 0, contributions: [] };
+export const EMPTY_GITHUB_DATA: GithubData = { prs: [], repositories: [], issuesFiled: 0, contributions: [] };
 
 const SEARCH_PAGE_FRAGMENT = `
   fragment SearchPageFields on SearchResultItemConnection {
@@ -223,9 +222,6 @@ export const byStars = (repositories: RepositoryContribution[]) => [...repositor
 export const mergedCount = (repositories: RepositoryContribution[]) =>
     repositories.reduce((total, repository) => total + repository.merged.length, 0);
 
-export const fixedCount = (repositories: RepositoryContribution[]) =>
-    repositories.reduce((total, repository) => total + repository.fixed.length, 0);
-
 export const withMerges = (repositories: RepositoryContribution[]) => repositories.filter((repository) => repository.merged.length > 0);
 
 const toActivities = (weeks: { contributionDays: ContributionDay[] }[]): Activity[] =>
@@ -251,7 +247,6 @@ export async function getGithubData(): Promise<GithubData> {
             notable.filter((pr) => pr.state === "MERGED"),
             issues.filter((issue) => isStarred(issue) && isFixed(issue)).sort(latestClosed),
         ),
-        inReview: notable.filter((pr) => pr.state === "OPEN").length,
         issuesFiled: issues.filter(isStarred).length,
         contributions,
     };
