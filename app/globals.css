@@ -42,6 +42,7 @@
     0px 1px 0px 0px rgba(25, 28, 33, 0.02),
     0px 0px 0px 1px rgba(25, 28, 33, 0.08);
   --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: linear(0, 0.0471, 0.1646, 0.3209, 0.4904, 0.6539, 0.7989, 0.9179, 1.0084, 1.0707, 1.108, 1.1244, 1.1248, 1.114, 1.0963, 1.0754, 1.0542, 1.0345, 1.0177, 1.0044, 0.9947, 0.9884, 0.9851, 0.984, 0.9848, 0.9866, 0.9891, 0.9918, 0.9944, 0.9967, 0.9986, 1.0001, 1.0011, 1.0017, 1.002, 1.002, 1.0018, 1.0015, 1.0012, 1);
 }
 
 .dark {
@@ -322,6 +323,91 @@ body {
   width: 100%;
   min-width: 26.5rem;
   height: auto;
+}
+
+.reveal {
+  --reveal-delay: calc(min(var(--i, 0), 6) * 50ms);
+}
+.split-words .word {
+  --reveal-delay: calc(var(--wi) * 30ms);
+}
+.reveal[data-reveal="armed"],
+.split-words[data-reveal="armed"] .word {
+  opacity: 0;
+}
+.reveal[data-reveal="in"],
+.split-words[data-reveal="in"] .word {
+  transition: opacity 0.6s var(--ease-expo-out) var(--reveal-delay);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal[data-reveal="armed"] {
+    filter: blur(3px);
+    transform: translateY(6px);
+  }
+  .split-words[data-reveal="armed"] .word {
+    filter: blur(3px);
+    transform: translateY(0.1em);
+  }
+  .odometer[data-reveal="armed"] .odo-strip {
+    transform: none;
+  }
+  .reveal[data-reveal="in"],
+  .split-words[data-reveal="in"] .word {
+    transition:
+      opacity 0.6s var(--ease-expo-out) var(--reveal-delay),
+      filter 0.6s var(--ease-expo-out) var(--reveal-delay),
+      transform 0.7s var(--ease-expo-out) var(--reveal-delay);
+  }
+  .odometer[data-reveal="in"] .odo-strip {
+    transition: transform 1.6s var(--ease-spring) calc(var(--n) * 90ms);
+  }
+}
+.word {
+  display: inline-block;
+}
+.odometer {
+  font-variant-numeric: tabular-nums;
+}
+.odo-digit {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: top;
+}
+.odo-strip {
+  display: block;
+  transform: translateY(calc((10 + var(--d)) * -1lh));
+}
+.odo-strip::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  white-space: pre;
+}
+
+.lightbox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  backdrop-filter: blur(8px);
+  animation: lightbox-fade 0.4s var(--ease-expo-out);
+  transition: opacity 0.48s var(--ease-expo-out);
+}
+.lightbox-chrome {
+  animation: lightbox-fade 0.4s var(--ease-expo-out);
+  transition: opacity 0.2s var(--ease-expo-out);
+}
+.lightbox[data-closing]::before,
+.lightbox[data-closing] .lightbox-chrome {
+  opacity: 0;
+}
+.lightbox-image {
+  animation: lightbox-fade 0.3s var(--ease-expo-out);
+}
+@keyframes lightbox-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 ::view-transition-group(root) {

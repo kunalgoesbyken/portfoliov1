@@ -11,6 +11,7 @@ import {
   projectPath,
   type Project,
 } from "@/lib/projects-data";
+import { Reveal } from "@/components/ui/reveal";
 import { TechIconTooltip } from "@/components/ui/tech-icon-tooltip";
 import { Section } from "@/components/ui/section";
 import { ShowMore } from "@/components/ui/show-more";
@@ -29,7 +30,7 @@ const FEATURED_GRID =
 const STRIPES =
   "bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-[length:10px_10px]";
 
-function CardShell({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+function CardShell({ href, index, className, children }: { href: string; index: number; className?: string; children: ReactNode }) {
   const router = useRouter();
   const handleClick = (e: MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("a, button")) return;
@@ -38,12 +39,13 @@ function CardShell({ href, className, children }: { href: string; className?: st
   };
 
   return (
-    <div
+    <Reveal
+      index={index}
       onClick={handleClick}
       className={cn("group max-md:frame-dashed flex h-full min-w-0 cursor-pointer flex-col max-md:overflow-hidden", className)}
     >
       {children}
-    </div>
+    </Reveal>
   );
 }
 
@@ -180,11 +182,13 @@ function CardBody({ project }: { project: Project }) {
 function ProjectCard({
   project,
   layout,
+  index,
   priority = false,
   className,
 }: {
   project: Project;
   layout: "featured" | "row";
+  index: number;
   priority?: boolean;
   className?: string;
 }) {
@@ -194,7 +198,7 @@ function ProjectCard({
   );
 
   return (
-    <CardShell href={projectPath(project.slug)} className={className}>
+    <CardShell href={projectPath(project.slug)} index={index} className={className}>
       {featured ? (
         <>
           {media}
@@ -229,6 +233,7 @@ export default function Projects({ full = false }: { full?: boolean }) {
               key={project.slug}
               project={project}
               layout={spansRow ? "row" : "featured"}
+              index={idx}
               priority={idx === 0}
               className={spansRow ? "md:col-span-2" : undefined}
             />
@@ -244,8 +249,8 @@ export default function Projects({ full = false }: { full?: boolean }) {
               "md:divide-line mb-4 md:flex md:flex-col md:gap-0 md:divide-y md:divide-dashed md:[&>*]:py-5 md:[&>:first-child]:pt-0",
             )}
           >
-            {OPEN_SOURCE_PROJECTS.map((project) => (
-              <ProjectCard key={project.slug} project={project} layout="row" />
+            {OPEN_SOURCE_PROJECTS.map((project, idx) => (
+              <ProjectCard key={project.slug} project={project} layout="row" index={idx} />
             ))}
           </div>
         </Section>

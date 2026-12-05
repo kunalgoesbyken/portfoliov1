@@ -33,5 +33,8 @@ export const formatCompact = (value: number) => COMPACT_NUMBER.format(value);
 
 const PLURAL_RULES = new Intl.PluralRules("en-US");
 
+export const pluralize = (count: number, singular: string, plural: string) =>
+  PLURAL_RULES.select(count) === "one" ? singular : plural;
+
 export const countOf = (count: number, singular: string, plural: string) =>
-  `${count} ${PLURAL_RULES.select(count) === "one" ? singular : plural}`;
+  `${count} ${pluralize(count, singular, plural)}`;

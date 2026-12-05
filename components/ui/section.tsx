@@ -26,7 +26,7 @@ export function Section({
       {title && (
         <div className="mb-6 flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <Heading as={as} size={size}>
+            <Heading as={as} size={size} reveal>
               {title}
             </Heading>
             {description && <Lede className="mt-2">{description}</Lede>}

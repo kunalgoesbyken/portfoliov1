@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { ChevronDown, CircleCheck, GitMerge, ShieldAlert, Star } from "lucide-react";
 import { Collapse } from "@/components/ui/collapse";
+import { Reveal } from "@/components/ui/reveal";
 import { ShowMore } from "@/components/ui/show-more";
 import type { Advisory } from "@/lib/advisories";
 import type { Contribution, RepositoryContribution } from "@/lib/github";
@@ -160,8 +161,10 @@ export default function OpenSource({ repositories, advisories }: { repositories:
   return (
     <>
       <ul className="divide-y divide-dashed divide-line [&>:first-child>*:first-child]:pt-0">
-        {visible.map((row) => (
-          <li key={row.key}>{row.node}</li>
+        {visible.map((row, index) => (
+          <Reveal as="li" key={row.key} index={index}>
+            {row.node}
+          </Reveal>
         ))}
       </ul>
       <ShowMore expanded={expanded} hiddenCount={rows.length - VISIBLE_ROWS} noun="repo" onToggle={() => setExpanded((value) => !value)} className="mt-4" />

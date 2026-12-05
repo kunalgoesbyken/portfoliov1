@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import { Instrument_Serif, Instrument_Sans } from "next/font/google";
 import DeferredAnalytics from "@/components/deferred-analytics";
 import { ThemeProvider } from "@/components/theme-provider";
+import PersonSchema from "@/components/person-schema";
 import { LazyChatbot, LazyFractalTree } from "@/components/lazy-widgets";
 import { SITE_NAME, SITE_SHORT_NAME, SITE_URL } from "@/lib/site";
 
@@ -27,6 +28,7 @@ export const metadata: Metadata = {
   title: { default: SITE_NAME, template: `%s | ${SITE_SHORT_NAME}` },
   description:
     "Backend and applied AI engineer. I build services in Rust and Go that don't fall over, AI tools that run in production, and the frontends to go with them.",
+  alternates: { types: { "text/markdown": "/llms.txt" } },
   openGraph: {
     title: SITE_NAME,
     description: "Backend and applied AI engineer building Rust and Go services that don't fall over, and AI tools that run in production.",
@@ -62,6 +64,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className={`${instrumentSerif.variable} ${instrumentSans.variable} bg-surface text-fg antialiased`}
       >
+        <PersonSchema />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <DeferredAnalytics />
           <LazyFractalTree />

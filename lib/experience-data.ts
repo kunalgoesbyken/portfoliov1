@@ -30,13 +30,13 @@ export const EXPERIENCES: Experience[] = [
     href: "https://finstocks.ai/",
     tech: ["python", "go", "pydantic", "numba", "postgres", "redis", "fastapi", "gemini", "tradingview", "ts"],
     highlights: [
-      "First engineer, now lead a team of 3 on an AI app where Indian traders research, test and trade by chatting.",
+      "First engineer on an AI app where Indian traders research, test and trade by chatting.",
       `Led the strategy engine: "buy when RSI dips under 30" becomes a strategy that backtests and trades the same way.`,
       "Made the assistant safe to say yes to. It never places a trade you didn't see on screen.",
       "Found why AI news gave every stock the same score, fixed it, and made it fail loudly instead of faking answers.",
       `Built a chart you can talk to: "mark the dojis on Reliance" draws them, without made-up price levels.`,
     ],
-    summary: "First engineer, now leads a team of 3 building an AI trading assistant for Indian retail traders.",
+    summary: "First engineer on an AI trading assistant for Indian retail traders.",
     details: [
       "Rebuilt the news pipeline that feeds news-triggered strategies: HTML-stripped summaries (15,501 of 15,509 headlines were truncated markup), word-boundary ticker matching with an ambiguity blocklist (45.5% of tags were noise), a fixed sentiment label mismatch that had scored every stock a neutral 5.0, and hybrid lexical plus vector retrieval fused with Reciprocal Rank Fusion",
       "Replaced silent fallbacks with loud failures across the news and ranking jobs, and added an append-only prediction ledger so model accuracy can be tracked over time",
@@ -83,7 +83,7 @@ export const EXPERIENCES: Experience[] = [
       "Moved 500K+ subscriptions of enterprise billing data, and customers never saw a second of downtime.",
       "Built the migration framework on JOOQ schedulers, plus Vue.js tooling that caught bad data before it moved.",
     ],
-    summary: "A big data migration and a round of database tuning.",
+    summary: "Moved 500K+ subscriptions of billing data with no downtime, and tuned the database.",
     details: [
       "Moved 500K+ subscriptions of enterprise billing data with zero customer-facing downtime",
       "Built the migration framework with JOOQ schedulers and Vue.js validation tooling",
@@ -103,7 +103,7 @@ export const EXPERIENCES: Experience[] = [
       "Broke a monolith into microservices.",
       "Tuned SQL pagination until retrieval felt instant.",
     ],
-    summary: "APIs and data retrieval frameworks built to scale.",
+    summary: "Helped split a 2M+ LOC monolith into services, and designed APIs built to scale.",
     details: [
       "Helped get to a 60% faster release cycle by pulling services out of a 2M+ LOC monolith with Spring Boot and hexagonal architecture",
       "Tuned SQL pagination over 100K+ record tables",

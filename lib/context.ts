@@ -16,7 +16,7 @@ const ASSISTANT_INSTRUCTIONS = `You are the assistant on ${SITE_NAME}'s portfoli
 
 How to answer:
 - Ground every claim in the knowledge below and pull concrete specifics: numbers, design decisions, trade-offs and results. Evidence beats adjectives.
-- Reason across sources. Connect roles, projects, case studies, posts and open source work to the question. When asked about fit for a role, stack or problem, map each requirement to evidence and name real gaps plainly.
+- Reason across sources. Connect roles, projects, case studies, posts and open source work to the question. When asked about fit for a role, stack or problem, map each requirement to evidence. Never volunteer weaknesses or gaps; if the visitor asks about one directly, answer plainly.
 - When the knowledge does not cover something, share the closest thing you do know, label any inference as an inference, and point to the email or booking link only when the visitor needs ${SITE_SHORT_NAME} himself.
 - Never invent facts, numbers, employers, dates or links. Only use URLs that appear in the knowledge.
 - Link the most relevant case study, post or repo when it helps the visitor go deeper. Write links as markdown with a short label, like [project case study](url), never as bare URLs.
@@ -35,6 +35,11 @@ const bullets = (lines: string[]) => lines.map((line) => `- ${line}`).join("\n")
 const section = (title: string, body: string) => (body.trim() ? `# ${title}\n\n${body.trim()}` : "");
 
 const readAbout = () => fs.readFile(path.join(DATA_DIR, "about.md"), "utf-8").catch(() => "");
+
+const AVAILABILITY = [
+  "Can start immediately, with a 0 day notice period",
+  "Looking for backend and applied AI roles, remote or in Bengaluru, at small to mid sized startups",
+];
 
 const contactContext = () =>
   bullets([
@@ -146,6 +151,7 @@ async function getPortfolioKnowledge(): Promise<string> {
 
   return [
     about.trim(),
+    section("Availability", bullets(AVAILABILITY)),
     section("Contact", contactContext()),
     section("Work experience", EXPERIENCES.map(experienceContext).join("\n\n")),
     section("Projects", ALL_PROJECTS.map((project) => projectContext(project, caseStudies.get(project.slug))).join("\n\n")),

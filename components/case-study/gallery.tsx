@@ -44,16 +44,29 @@ function useTrackEdges() {
   return { trackRef, edges, update, step };
 }
 
-function Slide({ shot, index, onOpen, onIntent }: { shot: Screenshot; index: number; onOpen: () => void; onIntent: () => void }) {
+function Slide({
+  shot,
+  index,
+  onOpen,
+  onIntent,
+  buttonRef,
+}: {
+  shot: Screenshot;
+  index: number;
+  onOpen: () => void;
+  onIntent: () => void;
+  buttonRef: (element: HTMLButtonElement | null) => void;
+}) {
   return (
     <figure className="m-0 w-[92%] shrink-0 snap-start md:w-[640px]">
       <button
+        ref={buttonRef}
         type="button"
         onClick={onOpen}
         onPointerEnter={onIntent}
         onFocus={onIntent}
         aria-label={`View full screen: ${shot.caption}`}
-        className="block w-full cursor-zoom-in overflow-hidden rounded-lg border border-line bg-surface-alt"
+        className="block w-full cursor-zoom-in overflow-hidden rounded-lg border border-line bg-surface-alt transition-transform duration-500 ease-(--ease-spring) hover:-translate-y-[3px]"
       >
         <Image
           src={shot.src}
@@ -73,9 +86,19 @@ export function Gallery({ items }: { items: Screenshot[] }) {
   const { trackRef, edges, update, step } = useTrackEdges();
   const [open, setOpen] = useState<number | null>(null);
   const [hasLightbox, setHasLightbox] = useState(false);
+  const slideRefs = useRef<(HTMLButtonElement | null)[]>([]);
   if (items.length === 0) return null;
 
   const loadLightbox = () => setHasLightbox(true);
+  const originFor = (index: number) => {
+    const track = trackRef.current;
+    const slide = slideRefs.current[index];
+    if (!track || !slide) return slide ?? null;
+    const left = slide.offsetLeft - track.offsetLeft;
+    const visible = left >= track.scrollLeft && left + slide.offsetWidth <= track.scrollLeft + track.clientWidth;
+    if (!visible) track.scrollTo({ left, behavior: "instant" });
+    return slide;
+  };
   const openAt = (index: number) => {
     loadLightbox();
     setOpen(index);
@@ -104,10 +127,19 @@ export function Gallery({ items }: { items: Screenshot[] }) {
         className="scrollbar-subtle flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-3"
       >
         {items.map((shot, i) => (
-          <Slide key={shot.src} shot={shot} index={i} onOpen={() => openAt(i)} onIntent={loadLightbox} />
+          <Slide
+            key={shot.src}
+            shot={shot}
+            index={i}
+            onOpen={() => openAt(i)}
+            onIntent={loadLightbox}
+            buttonRef={(element) => {
+              slideRefs.current[i] = element;
+            }}
+          />
         ))}
       </div>
-      {hasLightbox && <Lightbox items={items} index={open} onIndexChange={setOpen} />}
+      {hasLightbox && <Lightbox items={items} index={open} onIndexChange={setOpen} originFor={originFor} />}
     </section>
   );
 }
