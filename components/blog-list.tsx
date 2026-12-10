@@ -22,7 +22,7 @@ export function BlogList({ posts, as: Title = "h2" }: { posts: BlogMeta[]; as?: 
           </div>
 
           <div className="flex items-center gap-2 text-fg-subtle transition-colors group-hover:text-fg md:pt-1.5">
-            {p.externalUrl && (
+            {(p.externalUrl ?? p.crossPostUrl) && (
               <>
                 <span className="inline-flex items-center gap-1.5 font-custom2 text-sm">
                   <FaMedium aria-hidden="true" className="size-3.5 shrink-0" />

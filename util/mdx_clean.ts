@@ -14,6 +14,7 @@ export type BlogMeta = {
   tags?: string[];
   externalUrl?: string;
   externalId?: string;
+  crossPostUrl?: string;
 };
 
 export type Blog = {
@@ -61,7 +62,7 @@ export const getLocalBlogs = async (): Promise<Blog[]> => {
   return results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
 };
 
-const externalIdOf = (post: BlogMeta) => post.externalId ?? getMediumPostId(post.externalUrl);
+const externalIdOf = (post: BlogMeta) => post.externalId ?? getMediumPostId(post.crossPostUrl ?? post.externalUrl);
 
 export const unwrittenRemotePosts = (local: BlogMeta[], remote: BlogMeta[]) => {
   const written = new Set(local.map(externalIdOf).filter(Boolean));

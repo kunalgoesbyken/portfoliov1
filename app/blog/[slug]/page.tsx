@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { MDXRemote, type MDXRemoteProps } from "next-mdx-remote/rsc";
+import { FaMedium } from "react-icons/fa";
 import remarkGfm from "remark-gfm";
 import rehypePrettyCode from "rehype-pretty-code";
 import PageShell from "@/components/ui/page-shell";
@@ -31,6 +32,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: blog?.data.title ?? "Blog",
     description: blog?.data.description ?? "Reading a blog...",
+    alternates: { canonical: `/blog/${slug}` },
   };
 }
 
@@ -48,11 +50,16 @@ export default async function SingleBlogPage({ params }: PageProps) {
         {data.title ?? slug}
       </Heading>
 
-      {data.date && (
-        <time dateTime={data.date} className="mt-3 block font-custom2 text-sm text-fg-subtle">
-          {formatDate(data.date)}
-        </time>
-      )}
+      <p className="mt-3 flex flex-wrap items-center gap-x-2 font-custom2 text-sm text-fg-subtle">
+        {data.date && <time dateTime={data.date}>{formatDate(data.date)}</time>}
+        {data.date && data.crossPostUrl && <span aria-hidden="true">·</span>}
+        {data.crossPostUrl && (
+          <a href={data.crossPostUrl} className="link-underline inline-flex items-center gap-1.5" target="_blank" rel="noopener noreferrer">
+            <FaMedium aria-hidden="true" className="size-3.5" />
+            Read on Medium
+          </a>
+        )}
+      </p>
 
       {data.image && (
         <div className="my-8">
@@ -70,6 +77,16 @@ export default async function SingleBlogPage({ params }: PageProps) {
       <div className="prose max-w-none font-custom2">
         <MDXRemote source={content} components={getMDXComponents({})} options={MDX_OPTIONS} />
       </div>
+
+      {data.crossPostUrl && (
+        <p className="border-line text-fg-muted mt-12 border-t pt-6 font-custom2 text-sm">
+          Also published on{" "}
+          <a href={data.crossPostUrl} className="link-underline" target="_blank" rel="noopener noreferrer">
+            Medium
+          </a>
+          .
+        </p>
+      )}
     </PageShell>
   );
 }

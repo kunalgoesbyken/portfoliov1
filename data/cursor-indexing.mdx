@@ -6,35 +6,330 @@ date: "2026-06-11"
 image: "/images/codebase-indexer.svg"
 author: Kunal
 tags:
+  - cursor-ai
   - rust
-  - system-design
-  - code-search
-  - embeddings
-externalUrl: "https://levelup.gitconnected.com/how-cursor-indexes-50-000-files-in-21-seconds-f720aa0cda65"
+  - software-architecture
+  - artificial-intelligence
+  - merkle-tree
+crossPostUrl: "https://levelup.gitconnected.com/how-cursor-indexes-50-000-files-in-21-seconds-f720aa0cda65"
 ---
+## How Cursor Indexes Your Codebase Without Breaking a Sweat
 
-I published this one on **Medium**. [Read the full article →](https://levelup.gitconnected.com/how-cursor-indexes-50-000-files-in-21-seconds-f720aa0cda65)
+You open a large project in Cursor. That little “Indexing codebase…” bar shows up. You go make coffee. You come back. Still going.
 
-## What It Covers
+I had a project where initial indexing took two and a half minutes. Someone on a forum said theirs took four hours. Four hours before their AI could answer a single question about their own code.
 
-**The Sniffing Phase**: How Merkle trees spot changed files in O(log n) time instead of re-reading 50,000 files on every startup.
+That stuck with me. So I spent a month building my own codebase indexer in Rust. I read everything I could find about Cursor’s approach. And I built a working clone.
 
-**The Butchering Phase**: Why naive line-based chunking wrecks the meaning of your code, and how tree-sitter AST parsing gives you self-contained chunks (functions, classes, methods).
+This is how it works, from start to finish.
 
-**The Math Phase**: How nomic-embed-text-v1.5 produces 768-dimensional vectors with INT8 quantization (137MB model, runs on CPU), and why the `search_document:` / `search_query:` prefix trick matters.
+![Indexing and query pipeline: files are walked, checked against a Merkle tree, chunked with tree-sitter, embedded into HNSW vectors and a BM25 index, and queries fuse both searches with RRF into the top 5 results](/images/blog/cursor-indexing-1.webp)
 
-**The Filing Phase**: Two indexes working together: BM25 for exact keyword matches and HNSW for vector similarity, combined with Reciprocal Rank Fusion (RRF).
+## The Big Picture
 
-**The Instant Grep**: How character n-gram inverted indexes replace ripgrep for sub-millisecond search.
+Here’s what happens when you type “how does error handling work” into Cursor.
 
-**The Sharing Trick**: How Simhash lets teammates inherit existing indexes without transferring code they don't own.
+First, the system needs to know what code you have. It walks your project directory, finds every source file, and checks if anything changed since last time. This is the sniffing phase.
 
-## Open Source Implementation
+Then it breaks each file into meaningful pieces. Not line ranges. Real units: functions, classes, methods. This is the butchering phase.
 
-I rebuilt the same architecture in Rust. Single binary. No Python. No Docker.
+Then it turns each piece into a vector. A big list of numbers that captures what the code means. Function validate_token and function check_auth end up as similar vectors because they both deal with permissions. This is the math phase.
 
-[github.com/kunalgoesbyken/codebase-indexer](https://github.com/kunalgoesbyken/codebase-indexer)
+Then it stuffs everything into two indexes. One for exact keyword matches. One for vector similarity. This is the filing phase.
 
----
+When you type a query, it hits both indexes, fuses the results, and returns the top 5 chunks. This is the answering phase.
 
-*Read the full deep-dive on [Medium →](https://levelup.gitconnected.com/how-cursor-indexes-50-000-files-in-21-seconds-f720aa0cda65)*
+The rest of this article is about how each phase works, what can go wrong, and why the whole thing doesn’t fall over.
+
+**Why Rust**
+
+I could have written this in Python. Everything has Python bindings.  
+But I wanted a single binary that works on any machine. No pip install. No Docker. No virtualenvs. No ‘works on my machine’.  
+Rust gives me that. A 15MB file. Double click. Done.  
+There’s a cost. The Windows build took three days of linker errors because ONNX Runtime only ships MSVC binaries. But a two-line config file fixed it.
+
+## The Sniffing Phase: Merkle Tree
+
+Let’s start with a problem.
+
+Imagine you have 50,000 files in your project. You open your editor. It has to check which files changed since last time. Does it read every single file? That’s 50,000 disk reads. Even on an SSD, that takes real time. And most files haven’t changed.
+
+Cursor needs a way to ask “did anything change?” and get a yes/no answer in microseconds. This is where the Merkle tree comes in.
+
+### What’s a Merkle Tree?
+
+A Merkle tree is a cryptographic data structure that lets you compare two sets of data without looking at every piece. It’s the technology that makes Git work. It’s the technology that makes Bitcoin work. It’s also the technology that makes codebase indexing fast.
+
+Here’s the concept.
+
+Take every file in your project. Run SHA-256 on each file’s contents. You now have a hash for every file. A hash is just a fingerprint. If the file changes, the fingerprint changes.
+
+Now group files by directory. For each directory, take the hashes of all files inside and the hashes of all subdirectories. Combine them. Hash that combination. You now have a fingerprint for the directory.
+
+Do this recursively until you reach the root of your project. The root hash is a single 64-byte value that represents your entire codebase.
+
+```
+File: src/main.rs -> hash: a3f1b2...<br>File: src/utils.rs -> hash: c7d4e9...<br>Directory: src/   -> hash of [a3f1..., c7d4...] -> hash: f2b8a1...<br>File: Cargo.toml  -> hash: e5f6a7...<br>Root:             -> hash of [f2b8a1..., e5f6a7...] -> hash: 9c1d3e...
+```
+
+If one file changes, its hash changes, its directory’s hash changes, and the root hash changes. You can detect a change anywhere in the project by comparing a single value.
+
+![Merkle tree change detection: when one file changes, only the hashes on its path to the root differ, so only that file is re-indexed](/images/blog/cursor-indexing-2.webp)
+
+### Why This Matters for Indexing
+
+On startup, Cursor computes the current root hash and compares it to the cached root hash from last time.
+
+If they match: nothing changed. Zero indexing work. Done in microseconds.
+
+If they differ: Cursor walks down the tree. It compares directory hashes to find which subdirectory changed. Then it walks into that subdirectory and checks its children. It narrows down to exactly the files that changed, file by file.
+
+Instead of reading 50,000 files, it reads 2 directory hashes, finds the changed directory, reads 3 more hashes, finds the file, and re-indexes only that file.
+
+This is the difference between $O(n)$ and $O(\\log n)$. Linear vs logarithmic. The benefit grows with your codebase size. A 10-file project doesn’t notice. A 50,000-file project goes from 4 hours to 21 seconds.
+
+### The Data
+
+```
+struct FileState {<br>    path: String,<br>    hash: [u8; 32],<br>    mtime: SystemTime,<br>}
+```
+
+```
+struct DirectoryNode {<br>    path: String,<br>    children_hash: [u8; 32],<br>    files: Vec<FileState>,<br>    directories: Vec<DirectoryNode>,<br>}
+```
+
+The full tree for 50,000 files is about 3.2 megabytes. Tiny. Fits in L3 cache on modern CPUs.
+
+### What Breaks
+
+If your change detection says a file didn’t change when it did, that file is invisible to search forever. No errors. No warnings. The code just doesn’t exist anymore. This is why SHA-256 and not something faster. Collisions are impossible in practice. False negatives don’t happen.
+
+If your change detection says everything changed when nothing did, you re-index the entire project. The user waits. They get annoyed. But the results are correct. Only performance suffers.
+
+## The Butchering Phase: Tree-Sitter
+
+Once Cursor knows which files changed, it needs to break them into chunks. This sounds simple. It’s not.
+
+### The Wrong Way
+
+Naive chunking splits files by line count. Every 200 lines, start a new chunk. Here’s what happens:
+
+```
+File: server.rs
+```
+
+```
+Lines 1-200:   [import statements, top of file]<br>Lines 201-400: [middle of function handle_request, some unrelated struct]  <br>Lines 401-600: [end of handle_request, start of validate_token]<br>Lines 601-800: [middle of validate_token, end of file]
+```
+
+Now someone searches for “validate_token.” The system finds the chunk at lines 401–600. But that chunk also contains the end of handle_request. The embedding model gets confused. Is this chunk about request handling or token validation? It's both. The vector ends up mid-way between two concepts, bad at both.
+
+And the chunk at lines 601–800 contains the second half of validate_token. It's completely separate from the first half. Neither chunk has the full function. Searching for "validate_token" is supposed to return the whole function. Instead it returns two broken pieces.
+
+### The Right Way
+
+Tree-sitter parses your code into an abstract syntax tree. It knows where functions start and end. It knows where classes begin and end. It understands the structure of your code.
+
+```
+struct Chunk {<br>    file_path: String,<br>    start_line: u32,<br>    end_line: u32,<br>    text: String,<br>    chunk_type: ChunkType,<br>}
+```
+
+```
+enum ChunkType {<br>    Function,<br>    Method,<br>    Class,<br>    Struct,<br>    Interface,<br>    MarkdownSection,<br>    ConfigFile,<br>}
+```
+
+Tree-sitter walks the AST and finds every function, method, class, struct, and interface declaration. Each one becomes a chunk.
+
+A three-line is_valid() function is one chunk. It contains the function signature, the body, everything. A 400-line Rust impl block is one chunk. Same treatment. They are both atomic from the search perspective.
+
+What happens when a function is enormous? Say 1200 lines of Python that clearly should have been refactored six months ago. The chunker has a recursive split threshold at 1000 tokens. If a function exceeds this, it walks the function’s child statement nodes and creates sub-chunks. Each inner block becomes its own chunk but carries the parent function’s context. You get 5 chunks of roughly 240 lines each, each labeled with the parent function name.
+
+For markdown, the chunker splits on headings. A README with ## Installation, ## Usage, and ## API becomes three chunks. Each section is self-contained.
+
+For config files (TOML, YAML, JSON), the whole file is one chunk. Config files are small and every field references every other field. Splitting them creates chunks that don’t make sense on their own.
+
+### The Fallback
+
+Tree-sitter doesn’t support every language equally. Some grammars are experimental. Some files use features the grammar doesn’t handle. If parsing fails, the chunker falls back to line-by-line splitting. The results are worse, but they exist.
+
+### Why This Matters
+
+Each chunk is a complete, self-contained unit of code. The embedding model gets the full context of the function. When you search for “how does error handling work,” you get the error handling function. Not a slice. Not a fragment. The actual function.
+
+## The Math Phase: Embeddings
+
+Now we have chunks. Each chunk is a piece of code with a type, a file path, and line numbers. But the computer doesn’t understand what the code means. It only understands numbers.
+
+Embeddings are the bridge.
+
+An embedding model takes text and produces a list of numbers. A vector. Similar pieces of text produce similar vectors. “Authenticate user” and “Validate login credentials” produce vectors that are close together. “Authenticate user” and “Initialize database connection” produce vectors that are far apart.
+
+The model Cursor uses was trained specifically on code and documentation. It knows that function signatures, variable names, and comments carry meaning. It knows that fn in Rust and def in Python serve the same purpose.
+
+### The Model
+
+Nomic-embed-text-v1.5 is the architecture. It produces 768-dimensional vectors. That’s a lot of numbers, but each one captures a subtle aspect of the code’s meaning. One dimension might correlate with “error handling.” Another with “network operations.” The model learned these correlations during training.
+
+The important feature is context length. Older models like all-MiniLM-L6-v2 max out at 512 tokens. That’s about 400 words. Short for a function with a docstring, three parameters, error handling, and logging. The model just truncates the rest. You lose the tail of the function.
+
+Nomic supports 8192 tokens. About 6000 words. A function that large doesn’t exist in practice (and if it does, the chunker split it up). Every chunk fits comfortably.
+
+### The Prefix Trick
+
+The model was trained with task prefixes. Every document gets “search_document: “ prepended. Every query gets “search_query: “ prepended. This seems like a small detail. It’s not.
+
+During training, the model learned to put document vectors in one region of space and query vectors in another region. Without the prefix, a query vector would land in the document region. Cosine similarity would compare apples to oranges. The prefix ensures the query and documents live in the same region.
+
+```
+enum TaskType {<br>    SearchDocument,<br>    SearchQuery,<br>}
+```
+
+```
+// At index time:<br>input = "search_document: " + chunk.text
+```
+
+```
+// At query time:<br>input = "search_query: " + user_query
+```
+
+### The Numbers
+
+- 768 dimensions per vector
+- 8192 max tokens
+- Batch size of 8 chunks at a time (memory constraint on consumer GPUs)
+- INT8 quantization (model is 137MB instead of 550MB, runs on CPU)
+- ~1000 lines per second on a consumer laptop
+
+### What Breaks
+
+If a chunk somehow exceeds 8192 tokens, the model truncates silently. The tail of the code is lost. The embedding vector is based on incomplete information. Search for something in the truncated part returns nothing.
+
+This is why the chunker’s 1000-token split threshold exists. It’s a safety margin. In practice, no chunk approaches 8192 tokens.
+
+## The Filing Phase: Two Indexes
+
+Now we have chunks and their vectors. We need to store them so they can be searched fast.
+
+Cursor uses two storage systems. They serve different purposes. They return different results. A fusion layer combines them.
+
+### Index 1: BM25 for Keywords
+
+BM25 is a ranking function from the 1970s. It’s what Google used before PageRank. It’s what Lucene uses under the hood. It’s boring, reliable, and brutally precise.
+
+The idea is simple. A word that appears in a document is evidence that the document is relevant. A word that appears in many documents is weak evidence. A word that appears in few documents is strong evidence. BM25 combines these signals.
+
+Search for “validate_token returns error” and BM25 finds files where those words appear together, weighting the rare ones more. The function definition of validate_token ranks higher than a log file that mentions the function once.
+
+### Index 2: HNSW for Vectors
+
+Vector search is nearest neighbor search. Given a query vector, find the closest vectors in the store. Brute force is simple but slow for large collections. Check all vectors, compute distance, return closest.
+
+HNSW (Hierarchical Navigable Small World) makes this fast with a graph. Think of it as a map of the vector space. The top layer has a few landmarks with long-distance connections. The bottom layer has all points with short-distance connections.
+
+When you search, you enter at the top layer. You hop between landmarks to find the right neighborhood. Then you descend to the bottom layer and walk the short connections to find the exact neighbors.
+
+This is like finding a restaurant in a new city. First you fly to the right country (top layer). Then you drive to the right neighborhood (middle layer). Then you walk to the specific street (bottom layer).
+
+```
+struct HnswConfig {<br>    m: u32,              // 16 edges per node<br>    ef_construction: u32, // 200 candidates during build<br>    ef_search: u32,      // candidates during search<br>}
+```
+
+- M=16: each node connects to 16 neighbors. Higher values improve accuracy but use more memory.
+- ef_construction=200: during build, consider 200 candidates for each new node. Higher values produce better graphs but take longer to build.
+- ef_search: adjustable at query time. Higher values improve recall but increase latency.
+
+Below 1000 chunks, HNSW isn’t worth it. The overhead of building the graph exceeds the savings from approximate search. The system brute-forces with a linear scan, which is fast enough for small collections.
+
+### The Fusion Layer
+
+Both indexes return ranked results. BM25 returns results ranked by keyword relevance. HNSW returns results ranked by vector similarity.
+
+But these scores are not comparable. BM25 scores range from 0 to infinity. Cosine similarity ranges from -1 to 1. You cannot average them. You cannot add them.
+
+RRF (Reciprocal Rank Fusion) fixes this by ignoring the scores and using only the ranks:
+
+```
+final_score = 1 / (60 + bm25_rank) + 1 / (60 + vector_rank)
+```
+
+A result that BM25 ranks first gets 0.016 points from BM25. If vector search ranks it tenth, it gets 0.014 points from the vector side. Total: 0.030.
+
+A result that both systems rank fifth gets 0.015 + 0.015 = 0.030. Same total.
+
+The 60 is the damping constant. It prevents the top ranks from dominating. The difference between rank 1 and rank 10 is small (0.002 points). This means both systems have roughly equal influence.
+
+### The Data
+
+The vector store uses an append-only log. Records are written sequentially. Never modified. Deletions add a tombstone record.
+
+```
+[4 bytes: type] [4 bytes: length] [N bytes: payload]<br>Type 0x00000000 = data record<br>Type 0xFFFFFFFF = tombstone
+```
+
+Tombstones store the full file path, not a hash. A 32-bit hash on 50,000 files has a 25% chance of collision. Not worth the risk.
+
+The log grows without bounds. When the ratio of tombstones to live records passes a threshold, the system compacts the log. It rewrites everything, skipping deleted records. This runs in the background.
+
+### What Breaks
+
+The BM25 index gets confused on small chunks. A three-line function with common English words scores low because every document contains those words. The fix is the hybrid approach. Vector search catches what BM25 misses.
+
+The HNSW graph degrades for out-of-distribution queries. If all your code is Python and someone searches with Rust keywords, the query vector lands in an empty region. The graph can’t find close neighbors. BM25 catches this case with exact keyword matches.
+
+## The Instant Grep: Death to Ripgrep
+
+Ripgrep is fast. But “fast” for a tool that reads your filesystem is still slow when called hundreds of times per session.
+
+Cursor replaced ripgrep with a local inverted index. The concept:
+
+Break every file into character n-grams (sequences of 2–5 characters). For each n-gram, store a list of files that contain it. When searching, extract n-grams from the query, look up the rarest one (smallest file list), and only check those files.
+
+The n-gram weights are precomputed from terabytes of open source code. Common patterns like two consecutive spaces get low weight. Rare patterns like “fn “ (Rust function keyword) get high weight. The system always starts with the highest-weight n-gram from your query because that gives the shortest list of files to check.
+
+The entire index is two memory-mapped files. One for posting lists. One for a sorted lookup table. Memory mapping means the OS manages caching. Hot data stays in RAM. Cold data gets evicted automatically.
+
+Result: sub-millisecond grep for 99% of queries. The remaining 1% (very short patterns, unusual characters) falls back to ripgrep.
+
+## The Sharing Trick: Simhash
+
+All the optimizations so far help the first person to index a codebase. But the first person paid the full cost. Everyone after them should not have to. This is where simhash comes in.
+
+You join a team with a 100,000-file monorepo. You clone it. Cursor starts indexing. Your teammate already indexed the same codebase yesterday. Why should you wait again?
+
+Simhash is a single 64-bit value that summarizes the entire codebase. Each file’s hash is combined with its file size and folded into the simhash. Similar codebases produce similar simhash values.
+
+The client sends its simhash to the server. The server checks if another client has a similar simhash. If yes, it returns the existing index.
+
+But the client must prove it owns the files. It sends a Merkle proof for each file. The server only returns data for files the client can prove it has.
+
+You never see results for code you don’t own. No legal risk. No accidental exposure.
+
+The first person to index a codebase pays the full cost. Everyone after inherits the result.
+
+## The Full Picture
+
+Here’s the complete flow:
+
+1. Startup: compute Merkle tree root hash, compare to cached version
+2. If changed: walk tree to find changed files
+3. For each changed file: parse with tree-sitter, extract chunks
+4. For each chunk: embed with nomic model, get 768-dim vector
+5. Store vector in HNSW index, store text in BM25 index
+6. Query time: send query to both indexes in parallel
+7. Fuse results with RRF, return top 5
+
+None of this is revolutionary. Merkle trees are from 1979. BM25 is from the 1970s. HNSW is from 2016. Tree-sitter is open source. Every piece is known, documented, and available.
+
+The magic is in putting them together. Each piece solves a specific problem. Each piece covers another piece’s blind spot. Stack them together and you go from four hours to twenty-one seconds.
+
+## Build
+
+I open-sourced a Rust implementation of the same architecture. If you want to see how the RRF fusion formula translates into actual code, or how the Merkle tree change detection is implemented without a database, the source is here:
+
+[https://github.com/krockxz/codebase-indexer](https://github.com/krockxz/codebase-indexer)
+
+It’s not Cursor. But the architecture is the same. The tradeoffs are the same. And it works.
+
+A potato connected to SSH can run it.
+
+*Built with Rust. Cursed at Windows. Made boring on purpose.*
