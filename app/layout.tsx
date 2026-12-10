@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Footer from "@/components/footer";
+import MobileDock from "@/components/mobile-dock";
 import Navbar from "@/components/Navbar";
 import { Instrument_Serif, Instrument_Sans } from "next/font/google";
 import DeferredAnalytics from "@/components/deferred-analytics";
 import { ThemeProvider } from "@/components/theme-provider";
-import PersonSchema from "@/components/person-schema";
+import SiteSchema from "@/components/site-schema";
 import { LazyChatbot, LazyFractalTree } from "@/components/lazy-widgets";
 import { SITE_NAME, SITE_SHORT_NAME, SITE_URL } from "@/lib/site";
 
@@ -64,13 +65,14 @@ export default function RootLayout({
         suppressHydrationWarning
         className={`${instrumentSerif.variable} ${instrumentSans.variable} bg-surface text-fg antialiased`}
       >
-        <PersonSchema />
+        <SiteSchema />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <DeferredAnalytics />
           <LazyFractalTree />
           <Navbar />
           <main className="min-h-screen">{children}</main>
           <Footer />
+          <MobileDock />
           <LazyChatbot />
         </ThemeProvider>
       </body>

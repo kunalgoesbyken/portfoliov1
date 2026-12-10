@@ -44,6 +44,8 @@ export const SOCIALS = {
 
 export const ALL_SOCIALS: Social[] = Object.values(SOCIALS);
 
+export const CONTACT_SOCIALS: Social[] = [SOCIALS.github, SOCIALS.linkedin, SOCIALS.x, SOCIALS.email];
+
 export const PROFILE_SOCIALS: Social[] = [SOCIALS.github, SOCIALS.linkedin, SOCIALS.x];
 
 const externalProps = { target: "_blank", rel: "noopener noreferrer" } as const;

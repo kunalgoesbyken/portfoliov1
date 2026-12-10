@@ -2,12 +2,14 @@
 
 import { useId, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { ChevronDown, CircleCheck, GitMerge, ShieldAlert, Star } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ChevronDown, CircleCheck, GitMerge, ShieldAlert, Star } from "lucide-react";
 import { Collapse } from "@/components/ui/collapse";
 import { Reveal } from "@/components/ui/reveal";
-import { ShowMore } from "@/components/ui/show-more";
 import type { Advisory } from "@/lib/advisories";
 import type { Contribution, RepositoryContribution } from "@/lib/github";
+import { useLocationHash } from "@/lib/hooks";
+import { PROOF_OF_WORK_PATH } from "@/lib/site";
 import { cn, formatCompact } from "@/lib/utils";
 
 const VISIBLE_ROWS = 5;
@@ -20,6 +22,8 @@ const GRID_CLASS =
 const SUBTITLE_CLASS = "order-last col-span-2 truncate font-custom2 text-xs text-fg-muted md:order-none md:col-span-1";
 
 type Entry = Contribution & { kind: "merged" | "fixed" };
+
+const repositoryAnchor = ({ nameWithOwner }: RepositoryContribution): string => nameWithOwner.replace("/", "-").toLowerCase();
 
 const entriesOf = ({ merged, fixed }: RepositoryContribution): Entry[] => [
   ...merged.map((item) => ({ ...item, kind: "merged" as const })),
@@ -95,12 +99,23 @@ function EntryLink({ entry }: { entry: Entry }) {
   );
 }
 
-function RepositoryRow({ repository }: { repository: RepositoryContribution }) {
-  const [open, setOpen] = useState(false);
+function RepositoryRow({ repository, compact }: { repository: RepositoryContribution; compact: boolean }) {
+  const [toggled, setToggled] = useState<boolean>();
   const panelId = useId();
+  const hash = useLocationHash();
+  const anchor = repositoryAnchor(repository);
+  const open = toggled ?? hash === `#${anchor}`;
   const [latest, ...earlier] = entriesOf(repository);
 
   if (!latest) return null;
+
+  if (compact) {
+    return (
+      <Link href={`${PROOF_OF_WORK_PATH}#${anchor}`} className={cn(ROW_CLASS, "pr-7")}>
+        <RepositorySummary repository={repository} latest={latest} />
+      </Link>
+    );
+  }
 
   if (earlier.length === 0) {
     return (
@@ -112,7 +127,7 @@ function RepositoryRow({ repository }: { repository: RepositoryContribution }) {
 
   return (
     <>
-      <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)} className={cn(ROW_CLASS, "cursor-pointer")}>
+      <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setToggled(!open)} className={cn(ROW_CLASS, "cursor-pointer")}>
         <RepositorySummary repository={repository} latest={latest} />
         <ChevronDown
           size={16}
@@ -146,28 +161,45 @@ function AdvisoryRow({ advisory }: { advisory: Advisory }) {
   );
 }
 
-export default function OpenSource({ repositories, advisories }: { repositories: RepositoryContribution[]; advisories: Advisory[] }) {
-  const [expanded, setExpanded] = useState(false);
-
+export default function OpenSource({
+  repositories,
+  advisories,
+  compact = false,
+}: {
+  repositories: RepositoryContribution[];
+  advisories: Advisory[];
+  compact?: boolean;
+}) {
   const rows = [
     ...advisories.map((advisory) => ({ key: advisory.ghsaId, node: <AdvisoryRow advisory={advisory} /> })),
-    ...repositories.map((repository) => ({ key: repository.nameWithOwner, node: <RepositoryRow repository={repository} /> })),
+    ...repositories.map((repository) => ({
+      key: repositoryAnchor(repository),
+      node: <RepositoryRow repository={repository} compact={compact} />,
+    })),
   ];
 
   if (rows.length === 0) return null;
 
-  const visible = expanded ? rows : rows.slice(0, VISIBLE_ROWS);
+  const visible = compact ? rows.slice(0, VISIBLE_ROWS) : rows;
+  const hiddenCount = rows.length - visible.length;
 
   return (
     <>
       <ul className="divide-y divide-dashed divide-line [&>:first-child>*:first-child]:pt-0">
         {visible.map((row, index) => (
-          <Reveal as="li" key={row.key} index={index}>
+          <Reveal as="li" key={row.key} id={row.key} index={index} className="scroll-mt-24">
             {row.node}
           </Reveal>
         ))}
       </ul>
-      <ShowMore expanded={expanded} hiddenCount={rows.length - VISIBLE_ROWS} noun="repo" onToggle={() => setExpanded((value) => !value)} className="mt-4" />
+      {hiddenCount > 0 && (
+        <div className="mt-4 flex justify-center">
+          <Link href={PROOF_OF_WORK_PATH} className="text-toggle gap-1.5 max-md:min-h-12 max-md:w-full max-md:border max-md:text-sm">
+            See all {rows.length} and every pull request
+            <ArrowRight aria-hidden="true" className="size-3.5" />
+          </Link>
+        </div>
+      )}
     </>
   );
 }

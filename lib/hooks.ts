@@ -42,3 +42,16 @@ export function useScrolledPast(threshold: number) {
     () => false,
   );
 }
+
+const subscribeToHash = (onChange: () => void): (() => void) => {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+};
+
+export function useLocationHash() {
+  return useSyncExternalStore(
+    subscribeToHash,
+    () => window.location.hash,
+    () => "",
+  );
+}

@@ -15,6 +15,7 @@ const Tooltip = dynamic(() => import("react-tooltip").then((mod) => ({ default: 
 interface GithubGraphProps {
   data: GithubData;
   advisories: Advisory[];
+  compact?: boolean;
 }
 
 const CONTRIBUTION_COLORS = ["var(--contrib-0)", "var(--contrib-1)", "var(--contrib-2)", "var(--contrib-3)", "var(--contrib-4)"];
@@ -58,9 +59,9 @@ const ContributionCalendar = ({ contributions }: { contributions: Activity[] }) 
   );
 };
 
-const GithubGraph = ({ data, advisories }: GithubGraphProps) => (
+const GithubGraph = ({ data, advisories, compact = false }: GithubGraphProps) => (
   <>
-    <OpenSource repositories={data.repositories} advisories={advisories} />
+    <OpenSource repositories={data.repositories} advisories={advisories} compact={compact} />
     {data.contributions.length > 0 && (
       <div className="mt-8">
         <ContributionCalendar contributions={data.contributions} />

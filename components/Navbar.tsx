@@ -72,7 +72,7 @@ export default function Navbar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group/nav relative px-3 py-1.5 text-base transition-colors max-md:min-w-11 max-md:px-2.5 max-md:py-3 max-md:text-center md:text-lg",
+                  "group/nav relative px-3 py-1.5 text-base transition-colors max-md:hidden md:text-lg",
                   active ? "text-fg" : "text-fg-muted hover:text-fg",
                 )}
               >
@@ -80,7 +80,7 @@ export default function Navbar() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "absolute right-3 -bottom-1 left-3 h-px transition-opacity duration-200 motion-reduce:transition-none max-md:right-2.5 max-md:bottom-1.5 max-md:left-2.5",
+                    "absolute right-3 -bottom-1 left-3 h-px transition-opacity duration-200 motion-reduce:transition-none",
                     active
                       ? "bg-fg"
                       : "bg-fg-faint opacity-0 group-hover/nav:opacity-100",
@@ -92,7 +92,7 @@ export default function Navbar() {
 
           <div
             aria-hidden="true"
-            className="bg-line-strong/50 mx-1 h-5 w-px max-md:mx-0.5"
+            className="bg-line-strong/50 mx-1 h-5 w-px max-md:hidden"
           />
 
           <div className="relative p-1 max-md:p-0">

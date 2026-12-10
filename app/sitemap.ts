@@ -1,5 +1,5 @@
 import { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/site";
+import { PROOF_OF_WORK_PATH, SITE_URL } from "@/lib/site";
 import { ALL_PROJECTS, projectPath } from "@/lib/projects-data";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -24,6 +24,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
             changeFrequency: "monthly" as const,
             priority: 0.7,
         })),
+        {
+            url: `${baseUrl}${PROOF_OF_WORK_PATH}`,
+            lastModified: new Date(),
+            changeFrequency: "weekly",
+            priority: 0.7,
+        },
         {
             url: `${baseUrl}/blog`,
             lastModified: new Date(),

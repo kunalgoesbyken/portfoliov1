@@ -107,6 +107,12 @@ html {
   scrollbar-gutter: stable;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 html body[data-scroll-locked] {
   margin-right: 0 !important;
 }
@@ -123,6 +129,10 @@ body {
 @layer components {
   .btn-solid {
     @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-inverse text-sm font-medium text-on-inverse transition-colors duration-200 hover:bg-inverse-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-outline {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface-raised text-sm font-medium text-fg shadow-[var(--shadow-input)] transition-colors duration-200 hover:border-line-hover;
   }
 
   .icon-btn-ghost {
@@ -222,6 +232,12 @@ body {
 .prose :where(h3):not(:where(.not-prose, .not-prose *)) {
   @apply mt-8 mb-3 text-xl md:text-2xl;
 }
+.prose :where(img):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fff;
+}
 .prose :where(a):not(:where(.not-prose, .not-prose *)) {
   @apply text-accent underline decoration-accent/30 underline-offset-2 transition-colors duration-200 hover:decoration-accent;
 }
@@ -285,30 +301,6 @@ body {
   @media (prefers-reduced-motion: reduce) {
     animation: none;
     color: var(--fg-subtle);
-  }
-}
-
-@keyframes loop-scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-.logo-slider__track {
-  animation: loop-scroll calc(var(--speed) * 1s) linear infinite;
-  width: max-content;
-}
-.logo-slider__container[data-direction="right"] .logo-slider__track {
-  animation-direction: reverse;
-}
-.logo-slider__container[data-pause-on-hover="true"]:hover .logo-slider__track {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .logo-slider__track {
-    animation: none;
   }
 }
 

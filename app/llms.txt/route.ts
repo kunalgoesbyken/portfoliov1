@@ -1,4 +1,4 @@
-import { SITE_LOCATION, SITE_NAME, SITE_ROLE, SITE_URL } from "@/lib/site";
+import { PROOF_OF_WORK_PATH, SITE_LOCATION, SITE_NAME, SITE_ROLE, SITE_URL } from "@/lib/site";
 import { CONTACT_EMAIL, SOCIAL_LINKS } from "@/lib/social-links";
 import { ALL_PROJECTS, projectLinkEntries, projectPath, type Project } from "@/lib/projects-data";
 import { EXPERIENCES, experiencePeriod, type Experience } from "@/lib/experience-data";
@@ -58,6 +58,7 @@ export async function GET() {
       `- ${link("Home", "/")}`,
       `- ${link("Projects", "/projects")}`,
       ...ALL_PROJECTS.map(({ title, slug }) => `- ${link(title, projectPath(slug))}`),
+      `- ${link("Proof of work", PROOF_OF_WORK_PATH)}`,
       `- ${link("Blog", "/blog")}`,
     ]),
     ...section("Experience", EXPERIENCES.flatMap(experienceBlock)),

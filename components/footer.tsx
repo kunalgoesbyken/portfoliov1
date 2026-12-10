@@ -6,7 +6,7 @@ import { SITE_NAME } from "@/lib/site";
 export default function Footer() {
   return (
     <footer className="w-full bg-surface">
-      <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t px-6 sm:px-10 md:px-20 border-line py-4 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t px-6 sm:px-10 md:px-20 border-line py-4 max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <p className="font-custom2 text-fg-subtle text-xs">
           © {new Date().getFullYear()} {SITE_NAME}
         </p>

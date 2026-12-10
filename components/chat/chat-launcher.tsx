@@ -96,7 +96,7 @@ export default function ChatLauncher() {
     <MotionScope>
       <AnimatePresence>
         {revealed && !isOpen && (
-          <m.div {...pop} className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 md:right-6 md:bottom-6 origin-bottom-right">
+          <m.div {...pop} className="fixed right-4 max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 md:right-6 md:bottom-6 origin-bottom-right">
             <AnimatePresence>
               {hint && (
                 <m.div {...rise} className="absolute top-1/2 right-full mr-3 -translate-y-1/2 whitespace-nowrap">
@@ -122,7 +122,7 @@ export default function ChatLauncher() {
         <Panel isOpen={isOpen} onClose={close} />
       ) : (
         isOpen && (
-          <div className={`${LAUNCHER_CLASS} fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 md:right-6 md:bottom-6`}>
+          <div className={`${LAUNCHER_CLASS} fixed right-4 max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 md:right-6 md:bottom-6`}>
             <Spinner className="size-6" />
           </div>
         )
