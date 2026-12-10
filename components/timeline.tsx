@@ -51,7 +51,6 @@ const BulletList = ({ items }: { items: string[] }) => (
 
 const CurrentPill = () => (
   <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 font-custom2 text-xs text-fg-muted">
-    <span aria-hidden="true" className="bg-accent size-1.5 rounded-full" />
     Current
   </span>
 );
@@ -85,7 +84,7 @@ export const Timeline = () => {
                         <span className="font-custom2 text-sm whitespace-nowrap text-fg-subtle">
                           {experiencePeriod(exp)}
                         </span>
-                        <span className="font-custom2 text-xs whitespace-nowrap text-fg-subtle">{exp.location}</span>
+                        <span className="font-custom2 text-xs whitespace-nowrap text-fg-subtle max-md:hidden">{exp.location}</span>
                       </span>
                       <span className="max-md:absolute max-md:right-0 max-md:top-1/2 max-md:-translate-y-1/2 max-md:grid max-md:place-items-center max-md:size-11 p-1 text-fg-faint group-hover/row:text-fg transition-[color,rotate] duration-200 group-aria-expanded/row:rotate-180">
                         <ChevronDown size={16} />
@@ -93,7 +92,7 @@ export const Timeline = () => {
                     </span>
                   </span>
 
-                  <span className="font-custom2 text-sm text-fg-muted md:truncate">{exp.summary}</span>
+                  <span className={`font-custom2 text-sm text-fg-muted md:truncate${isCurrent ? " max-md:hidden" : ""}`}>{exp.summary}</span>
                 </span>
               }
               preview={isCurrent ? <BulletList items={exp.highlights} /> : undefined}

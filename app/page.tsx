@@ -47,9 +47,8 @@ export default async function Home() {
                     href={SOCIAL_LINKS.booking}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hit-44 decoration-line-strong hover:text-fg inline-flex items-center gap-1.5 underline decoration-dashed underline-offset-4 transition-colors"
+                    className="hit-44 decoration-line-strong hover:text-fg inline-flex items-center underline decoration-dashed underline-offset-4 transition-colors"
                   >
-                    <span aria-hidden="true" className="bg-accent size-1.5 rounded-full" />
                     Open to work, book a call
                   </a>
                 </InlineList>

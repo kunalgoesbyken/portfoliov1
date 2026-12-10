@@ -22,7 +22,7 @@ import { LCP_IMAGE_PROPS } from "@/lib/image";
 const PREVIEW_COUNT = 2;
 
 
-const MOBILE_GRID = "grid grid-cols-1 gap-3";
+const MOBILE_GRID = "grid grid-cols-2 gap-2.5 md:grid-cols-1 md:gap-3";
 
 const FEATURED_GRID =
   "md:-mx-4 md:grid-cols-2 md:gap-0 md:[&>*]:border-dashed md:[&>*]:border-line md:[&>*]:p-4 md:[&>:nth-child(odd):not(:last-child)]:border-r md:[&>:nth-child(n+3)]:border-t";
@@ -89,7 +89,7 @@ function ProjectPreview({
 
         <span
           className={cn(
-            "font-custom2 text-fg-muted absolute top-2 left-2.5 z-10 text-xs font-medium whitespace-nowrap",
+            "font-custom2 text-fg-muted absolute top-2 left-2.5 z-10 text-xs font-medium whitespace-nowrap max-md:hidden",
             "transition-[left,translate,color] duration-300 motion-reduce:transition-none",
             "group-hover:left-1/2 group-hover:-translate-x-1/2 group-hover:text-white group-hover:[text-shadow:0_1px_2px_rgb(0_0_0/0.6)]",
           )}
@@ -121,7 +121,7 @@ function ProjectPreview({
 
 function LinkIcons({ name, links }: { name: string; links: ProjectLink[] }) {
   return (
-    <div className="flex shrink-0 gap-6 md:gap-3">
+    <div className="flex shrink-0 gap-3 max-md:hidden">
       {links.map((link) => (
         <a
           key={link.href}
@@ -129,7 +129,7 @@ function LinkIcons({ name, links }: { name: string; links: ProjectLink[] }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`${link.label} for ${name}`}
-          className="icon-btn-ghost max-md:-m-3 max-md:size-10"
+          className="icon-btn-ghost"
         >
           {link.icon}
         </a>
@@ -142,27 +142,30 @@ function CardBody({ project }: { project: Project }) {
   const links = projectLinks(project);
   const href = projectPath(project.slug);
   return (
-    <div className="flex min-w-0 flex-grow flex-col max-md:p-3 md:px-1">
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 md:mb-1.5 md:flex-nowrap">
-        <h3 className="font-custom text-fg flex min-w-0 text-lg md:text-xl">
+    <div className="flex min-w-0 flex-grow flex-col max-md:p-2.5 md:px-1">
+      <div className="mb-1 flex items-center justify-between gap-3 md:mb-1.5">
+        <h3 className="font-custom text-fg flex min-w-0 text-base md:text-xl">
           <Link
             href={href}
-            className="title-link outline-none md:truncate max-md:-my-2.5 max-md:py-2.5"
+            className="title-link truncate outline-none"
           >
             {project.title}
           </Link>
         </h3>
         <LinkIcons name={project.title} links={links} />
       </div>
-      <p className="font-custom2 text-fg-muted mb-3 max-w-prose text-sm leading-relaxed md:mb-4">
-        {project.description}
+      <p className="font-custom2 text-fg-muted mb-2.5 max-w-prose text-xs leading-relaxed md:mb-4 md:text-sm">
+        <span className="md:hidden">{project.blurb}</span>
+        <span className="max-md:hidden">{project.description}</span>
       </p>
       <div className="mt-auto flex items-center justify-between gap-3">
-        <TechIconTooltip tech={project.tech} scope={project.title} />
+        <div className="max-md:hidden">
+          <TechIconTooltip tech={project.tech} scope={project.title} />
+        </div>
         <Link
           href={href}
           tabIndex={-1}
-          className="font-custom2 text-fg-subtle group-hover:text-fg inline-flex shrink-0 items-center gap-1 text-sm whitespace-nowrap transition-colors duration-300"
+          className="font-custom2 text-fg-subtle group-hover:text-fg inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap md:text-sm transition-colors duration-300"
         >
           View project
           <ArrowUpRight
@@ -250,7 +253,13 @@ export default function Projects({ full = false }: { full?: boolean }) {
             )}
           >
             {OPEN_SOURCE_PROJECTS.map((project, idx) => (
-              <ProjectCard key={project.slug} project={project} layout="row" index={idx} />
+              <ProjectCard
+                key={project.slug}
+                project={project}
+                layout="row"
+                index={idx}
+                className={idx === OPEN_SOURCE_PROJECTS.length - 1 && OPEN_SOURCE_PROJECTS.length % 2 === 1 ? "max-md:col-span-2" : undefined}
+              />
             ))}
           </div>
         </Section>

@@ -16,6 +16,7 @@ export interface Project extends ProjectLinks {
   thumb?: string;
   category: string;
   description: string;
+  blurb: string;
   details?: string[];
   tech: TechKey[];
 }
@@ -28,6 +29,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     src: "/images/projects/gostman/00-producthunt.webp",
     thumb: "/images/projects/gostman/thumb.webp",
     category: "Developer tool",
+    blurb: "Postman without the account or the paywall.",
     description:
       "Postman without the account, the bloat or the paywall. Test your APIs on desktop, in the browser or in CI, and let AI agents call them without ever seeing your keys.",
     details: [
@@ -46,6 +48,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     src: "/images/projects/pith/00-producthunt.webp",
     thumb: "/images/projects/pith/thumb.webp",
     category: "Desktop app",
+    blurb: "Autocomplete for every text box on your PC.",
     description:
       "Autocomplete for every text box on your PC. Pause while you type and the rest of your sentence shows in grey; Tab keeps it. A small model runs on your CPU, so nothing you type leaves your machine.",
     details: [
@@ -64,6 +67,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     src: "/images/projects/seedfall/00-producthunt.webp",
     thumb: "/images/projects/seedfall/thumb.webp",
     category: "Reliability testing",
+    blurb: "Crashes your Go app on purpose, then replays the failure.",
     description:
       "Crashes your Go app thousands of ways on purpose, then replays any failure exactly. It found a bug in HashiCorp's Raft that can stop a server from coming back up.",
     details: [
@@ -83,6 +87,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     src: "/images/projects/aerosieve/00-producthunt.webp",
     thumb: "/images/projects/aerosieve/thumb.webp",
     category: "Voice AI data pipeline",
+    blurb: "Cleans messy recordings into speech AI training data.",
     description:
       "Cleans messy recordings into training data for speech AI and says why it dropped each clip. On real Hindi phone calls, speech AI made more mistakes on exactly the clips it dropped.",
     details: [
@@ -102,6 +107,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     src: "/images/projects/codebase-indexer/00-producthunt.webp",
     thumb: "/images/projects/codebase-indexer/thumb.webp",
     category: "Search and retrieval",
+    blurb: "Search code by what it does, fully offline.",
     description:
       "Search your code by what it does, not just what it's called. It runs fully offline on your laptop and re-checks an unchanged repo in 95 ms.",
     details: [
@@ -116,6 +122,7 @@ export const DEPLOYED_PROJECTS: Project[] = [
     src: "/images/projects/un-nexted/00-producthunt.webp",
     thumb: "/images/projects/un-nexted/thumb.webp",
     category: "Framework internals",
+    blurb: "The core of Next.js rebuilt in under 700 lines.",
     description:
       "I rebuilt the core of Next.js from scratch in under 700 lines to see how it really works: page routing, server rendering and the step that makes pages interactive.",
     tech: ["bun", "react", "ts"],
@@ -129,6 +136,7 @@ export const OPEN_SOURCE_PROJECTS: Project[] = [
     title: "TaskFlow",
     src: "/images/projects/taskflow/01-dashboard.webp",
     category: "Team productivity",
+    blurb: "A task board that hands work to the next timezone.",
     description:
       "A task board for remote teams that makes handing work to the next timezone explicit, so nothing gets dropped overnight. Live updates, GitHub sync, and you can host it yourself.",
     tech: ["next", "ts", "supabase", "prisma"],
@@ -141,6 +149,7 @@ export const OPEN_SOURCE_PROJECTS: Project[] = [
     src: "/images/projects/mailflow-ai/00-producthunt.webp",
     thumb: "/images/projects/mailflow-ai/thumb.webp",
     category: "AI product",
+    blurb: "A free Gmail client where your mail stays on your device.",
     description:
       "A free Gmail client in the browser. Your mail never reaches a server, and the AI that reads it runs on your device in Chrome. The assistant asks you to approve every change.",
     details: [
@@ -156,6 +165,7 @@ export const OPEN_SOURCE_PROJECTS: Project[] = [
     title: "pdf2docx-healer",
     src: "/images/pdf2docx-healer-terminal.webp",
     category: "Python library",
+    blurb: "Fixes the bullets, links and fonts when a PDF becomes Word.",
     description:
       "Turning a PDF into a Word file usually breaks the bullets, links and fonts. This Python package puts them back, scanned pages included. Published on PyPI.",
     tech: ["python"],

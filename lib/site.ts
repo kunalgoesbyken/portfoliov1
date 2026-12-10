@@ -4,7 +4,7 @@ export const SITE_NAME = "Kunal Roy Choudhury";
 
 export const SITE_SHORT_NAME = "Kunal";
 
-export const SITE_AVATAR = "/images/kunal-sm.jpg";
+export const SITE_AVATAR = "/images/kunal.jpg";
 
 
 export const SITE_ROLE = "Backend and Applied AI";
