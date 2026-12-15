@@ -8,7 +8,7 @@ export const CONTACT_EMAIL = "kunt.rc7@gmail.com";
 
 export const SOCIAL_LINKS = {
   github: `https://github.com/${GITHUB_USERNAME}`,
-  linkedin: "https://www.linkedin.com/in/kunal-roy-choudhury-7407211a7/",
+  linkedin: "https://www.linkedin.com/in/kunal-roy-choudhury-140801mk02/",
   x: "https://x.com/kunalgoesbyken",
   email: `mailto:${CONTACT_EMAIL}`,
   resume: "/resume.pdf",
